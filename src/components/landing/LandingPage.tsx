@@ -266,14 +266,14 @@ const LandingPage: React.FC = () => {
       <div className="mt-8">
         <Button
           size="lg"
-          onClick={() => navigate('/waitlist')}
+          onClick={() => navigate('/auth?mode=signup')}
           className="bg-amber-400 text-zinc-950 hover:bg-amber-300 font-semibold text-base px-10 h-12"
         >
           Join the Crew
           <ArrowRight className="ml-2 w-5 h-5" />
         </Button>
         <p className="mt-4 font-mono text-[10px] tracking-[0.25em] uppercase text-zinc-500">
-          Be first in line.
+          Free to join — set up in minutes.
         </p>
       </div>
     </>
@@ -297,10 +297,14 @@ const LandingPage: React.FC = () => {
               </span>
             </div>
             <div className="flex items-center space-x-2 sm:space-x-4">
-              {/* No public Sign In — accounts are waitlist-gated. Approved
-                  users reach /auth directly; everyone else joins via waitlist. */}
+              <button
+                onClick={() => navigate('/auth')}
+                className="text-sm font-medium text-zinc-300 hover:text-white transition-colors px-2"
+              >
+                Sign in
+              </button>
               <Button
-                onClick={() => navigate('/waitlist')}
+                onClick={() => navigate('/auth?mode=signup')}
                 className="bg-amber-400 text-zinc-950 hover:bg-amber-300 font-semibold"
               >
                 Join the Crew
@@ -336,7 +340,7 @@ const LandingPage: React.FC = () => {
           <div className="mt-7 sm:mt-8 flex flex-wrap items-center gap-4">
             <Button
               size="lg"
-              onClick={() => navigate('/waitlist')}
+              onClick={() => navigate('/auth?mode=signup')}
               className="bg-amber-400 text-zinc-950 hover:bg-amber-300 font-semibold text-base px-8 h-12"
             >
               Join the Crew
