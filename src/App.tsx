@@ -143,17 +143,17 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
     return <Navigate to="/auth" replace />;
   }
 
-  // Closed-beta gate: accounts exist but the app stays locked until the
-  // profile is approved (profiles.beta_approved). Signups still succeed —
-  // they land here instead of inside, and become leads we can invite later.
+  // Access gate: signups are self-serve (beta_approved defaults true), so
+  // this only catches accounts an admin has explicitly revoked — the flag
+  // now works as a ban switch rather than an invite gate.
   if (profile && profile.beta_approved === false) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center px-4">
         <div className="max-w-md text-center space-y-4">
-          <h1 className="text-2xl font-bold text-foreground">You're on the list.</h1>
+          <h1 className="text-2xl font-bold text-foreground">Your account isn't active yet.</h1>
           <p className="text-muted-foreground">
-            Flexzora is in closed beta right now — we'll email you the moment your
-            invite is ready. Keep an eye on your inbox.
+            This sign-in doesn't have app access. If you just created it,
+            try again in a moment — otherwise contact support and we'll sort it out.
           </p>
           <button
             onClick={() => signOut()}
