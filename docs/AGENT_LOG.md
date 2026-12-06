@@ -563,3 +563,28 @@ can't force-match, #27 seats_needed frozen after match).
   referrer-restricted to flexzora.pro) → VITE_GOOGLE_MAPS_API_KEY.
 - Mock-data purge same day: GigManagement/GigCommunication demo fallbacks
   removed (01a6869); 7 e2e waitlist test rows deleted from production.
+
+## 2026-12-06 — auth email via Send Email hook (SMTP abandoned)
+
+- Symptom: every Supabase auth email (signup confirm, password reset)
+  failed with 500 "Error sending confirmation email". Resend account
+  itself healthy (domain verified, API + SMTP AUTH LOGIN both pass).
+- Root cause never isolated inside gotrue — custom SMTP
+  (smtp.resend.com:587/465, user resend + RESEND_API_KEY) 500'd on both
+  ports despite valid credentials. rate_limit_email_sent was also found
+  set to 2/hr (raised to 60).
+- Fix: Send Email auth hook → new edge function `send-email`
+  (verify_jwt=false, Standard Webhooks signature check with
+  SEND_EMAIL_HOOK_SECRET). Renders branded templates per
+  email_action_type and sends via _shared/mail.ts (Resend → AgentMail
+  fallback). Hook enabled via Management API
+  (hook_send_email_enabled/uri/secrets). Verified: signup returns
+  confirmation_sent_at and hook 200s.
+- NOTE: hook_send_email_secrets stores the whsec secret; the same value
+  lives as the SEND_EMAIL_HOOK_SECRET function secret. If rotating,
+  update both.
+- Also this session: open self-serve signup (beta_approved default
+  true), waitlist counters removed from landing, Node engine pinned
+  24.x, auth awaits bounded (validateSession/getOrCreateProfile/
+  signInWithOAuth timeouts), flexzora.com removed from Vercel (never
+  owned — .pro only).
