@@ -14,7 +14,6 @@ import {
   MapPin,
   Scale,
 } from 'lucide-react';
-import { useWaitlistStats } from '@/hooks/useWaitlistStats';
 import { CREW_ROLE_GROUPS } from '@/components/waitlist/funnelOptions';
 
 /* ------------------------------------------------------------------ */
@@ -222,7 +221,6 @@ const railLoop = [...railItems, ...railItems, ...railItems, ...railItems];
 
 const LandingPage: React.FC = () => {
   const navigate = useNavigate();
-  const { total: waitlistCount, workers: workerCount, companies: companyCount } = useWaitlistStats();
   const [openPain, setOpenPain] = useState<number | null>(() => {
     /* ?pain=N — debug: render a card pre-expanded for screenshot checks (dev only) */
     if (!import.meta.env.DEV || typeof window === 'undefined') return null;
@@ -250,19 +248,6 @@ const LandingPage: React.FC = () => {
       <p className="mt-4 font-mono text-xs tracking-[0.3em] uppercase text-zinc-400">
         Real crews. Real opportunity.
       </p>
-      <div className="mt-8 flex items-center justify-center gap-3 font-mono">
-        <span className="text-4xl sm:text-5xl font-semibold text-amber-400 tabular-nums tracking-tight">
-          {workerCount.toLocaleString()}
-        </span>
-        <span className="text-left text-[11px] tracking-[0.2em] uppercase text-zinc-400 leading-tight">
-          Crew already<br />signed up
-        </span>
-      </div>
-      {companyCount > 0 && (
-        <p className="mt-3 font-mono text-[10px] tracking-[0.25em] uppercase text-zinc-500">
-          {companyCount.toLocaleString()} production {companyCount === 1 ? 'company' : 'companies'} on the list
-        </p>
-      )}
       <div className="mt-8">
         <Button
           size="lg"
@@ -346,9 +331,6 @@ const LandingPage: React.FC = () => {
               Join the Crew
               <ArrowRight className="ml-2 w-5 h-5" />
             </Button>
-            <span className="font-mono text-[10px] sm:text-xs tracking-[0.2em] uppercase text-zinc-400 basis-full sm:basis-auto">
-              {waitlistCount.toLocaleString()} already on the list
-            </span>
           </div>
           <div className="mt-9 sm:mt-12 grid grid-cols-4 max-w-xl gap-3 sm:gap-4 font-mono text-[9px] sm:text-[10px] tracking-[0.18em] uppercase text-zinc-400">
             <div><span className="block text-zinc-200 text-xs sm:text-sm">12:00</span>Load In</div>
