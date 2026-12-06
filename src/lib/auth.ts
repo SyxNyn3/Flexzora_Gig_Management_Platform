@@ -110,8 +110,18 @@ export const refreshAuthToken = async (): Promise<boolean> => {
 export const validateSession = async (): Promise<boolean> => {
   try {
     // getSession() transparently refreshes an expired access token via
-    // the client's own store — no manual refresh path needed.
-    const { data: { session }, error } = await supabase.auth.getSession();
+    // the client's own store — no manual refresh path needed. Bound the
+    // wait: a stalled token-refresh exchange must never pin a route
+    // guard on its spinner (seen as infinite "Loading Flexzora").
+    const result = await Promise.race([
+      supabase.auth.getSession(),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 8000)),
+    ]);
+    if (!result) {
+      console.warn('validateSession timed out — treating as invalid');
+      return false;
+    }
+    const { data: { session }, error } = result;
     if (error) {
       console.error('Error validating session:', error);
       return false;
