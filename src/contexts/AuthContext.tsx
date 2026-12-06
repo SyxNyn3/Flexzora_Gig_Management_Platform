@@ -173,9 +173,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // If profile doesn't exist, try to create it
         if (!profileData && !error) {
           console.log('Profile not found, attempting to create...');
-          const createResult = await DatabaseService.getOrCreateProfile(userId);
-          profileData = createResult.data;
-          error = createResult.error;
+          // Bound this too — an unbounded RPC here is the other path to
+          // an infinite splash spinner for brand-new OAuth signups.
+          const createResult = await Promise.race([
+            DatabaseService.getOrCreateProfile(userId),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 8000)),
+          ]);
+          profileData = createResult?.data ?? null;
+          error = createResult?.error ?? null;
         }
       } catch {
         console.log('Profile not found, will create one on first update');
