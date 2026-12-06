@@ -248,16 +248,25 @@ const AuthForm: React.FC = () => {
     setError('');
 
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: provider,
-        options: {
-          redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}dashboard`,
-          queryParams: {
-            access_type: 'offline',
-            prompt: 'consent',
+      // Bound the OAuth handshake: signInWithOAuth fetches the authorize
+      // URL then redirects. If that fetch stalls (tracker blockers, flaky
+      // network), the button would spin forever with no error and no
+      // session ever reaching Supabase — exactly the reported hang.
+      const { error } = await Promise.race([
+        supabase.auth.signInWithOAuth({
+          provider: provider,
+          options: {
+            redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}dashboard`,
+            queryParams: {
+              access_type: 'offline',
+              prompt: 'consent',
+            },
           },
-        },
-      });
+        }),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error(`${provider === 'google' ? 'Google' : 'Apple'} sign-in timed out — check your connection or ad/tracker blocker, then try again.`)), 12000),
+        ),
+      ]);
 
       if (error) {
         throw error;
