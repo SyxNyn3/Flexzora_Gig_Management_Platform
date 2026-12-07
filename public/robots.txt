@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /auth
+Disallow: /waitlist
+Disallow: /dashboard
+Disallow: /gigs
+Disallow: /settings
+
+Sitemap: https://flexzora.pro/sitemap.xml
