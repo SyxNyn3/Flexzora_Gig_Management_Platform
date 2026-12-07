@@ -320,7 +320,7 @@ const LandingPage: React.FC = () => {
             Build<br />the Show.
           </h1>
           <p className="mt-4 sm:mt-5 font-mono text-xs sm:text-sm tracking-[0.3em] uppercase text-amber-300/90">
-            Free crew tools — every call, paycheck &amp; paper in one place.
+            Need to post or find your next gig? Welcome to Flexzora.pro — calls, paychecks &amp; paperwork in one place.
           </p>
           <div className="mt-7 sm:mt-8 flex flex-wrap items-center gap-4">
             <Button
