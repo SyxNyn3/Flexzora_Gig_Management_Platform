@@ -686,8 +686,14 @@ const LandingPage: React.FC = () => {
               </ul>
             </div>
           </div>
-          <div className="border-t border-white/10 mt-8 pt-8 text-center text-zinc-600 text-sm">
-            <p>&copy; 2026 FlexZora. All rights reserved. · Built by crew, for crew.</p>
+          <div className="border-t border-white/10 mt-8 pt-8 text-center">
+            <p className="text-zinc-500 text-sm max-w-2xl mx-auto leading-relaxed">
+              Flexzora is a marketplace and operations platform for live-event production.
+              Production companies post crew calls; workers find shifts matched to their
+              skills and location, clock in on site, and get paid when the work is approved.
+              Scheduling, compliance paperwork, deal memos, and invoicing live in one place.
+            </p>
+            <p className="text-zinc-600 text-sm mt-4">&copy; 2026 FlexZora. All rights reserved. · Built by crew, for crew.</p>
           </div>
         </div>
       </footer>
