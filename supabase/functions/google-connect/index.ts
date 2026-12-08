@@ -29,21 +29,21 @@ const appUrl = Deno.env.get("APP_URL") || "https://flexzora.pro";
 
 const admin = createClient(supabaseUrl, serviceKey);
 
-// One Google consent grants every Google app Flexzora uses natively —
-// One Connect is being removed for Google entirely:
+// One Google consent grants every Google app Flexzora uses natively.
+// Scope policy: only non-sensitive + calendar.events are requested.
+// gmail.readonly / drive.readonly are RESTRICTED scopes — Google blocks
+// unverified production apps from requesting them at all, which both
+// breaks connect and fails brand verification's ToS compliance check.
+// They stay out until restricted-scope verification is worth the cost;
+// gmail-sync already guards on the granted scope string and returns
+// "reconnect" if the scope is absent.
 //   calendar.events  → push/pull shifts, reminders, notes
-//   gmail.readonly   → gig-offer ingestion
-//   drive.readonly   → deal memos, W-9s, receipts stored in the worker's Drive
-//   spreadsheets     → roster sheet import / timesheet export
 // openid/email/profile identify which Google account connected.
 const SCOPES = [
   "openid",
   "email",
   "profile",
   "https://www.googleapis.com/auth/calendar.events",
-  "https://www.googleapis.com/auth/gmail.readonly",
-  "https://www.googleapis.com/auth/drive.readonly",
-  "https://www.googleapis.com/auth/spreadsheets",
 ].join(" ");
 
 const GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me";
