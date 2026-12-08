@@ -317,10 +317,10 @@ const LandingPage: React.FC = () => {
             For the crew. By the crew.
           </p>
           <h1 className="font-display font-bold uppercase leading-[0.95] tracking-tight text-white text-5xl sm:text-7xl lg:text-8xl">
-            Build<br />the Show.
+            Flexzora —<br />your smart gig<br />management friend.
           </h1>
           <p className="mt-4 sm:mt-5 font-mono text-xs sm:text-sm tracking-[0.3em] uppercase text-amber-300/90">
-            Need to post or find your next gig? Welcome to Flexzora.pro — calls, paychecks &amp; paperwork in one place.
+            Need to post or find your next gig? Calls, paychecks &amp; paperwork in one place.
           </p>
           <div className="mt-7 sm:mt-8 flex flex-wrap items-center gap-4">
             <Button
@@ -357,6 +357,25 @@ const LandingPage: React.FC = () => {
       </section>
       </>
       )}
+
+      {/* What Flexzora is — plain-language purpose strip. Deliberately
+          sits between hero and pain cards: a first-time visitor (and
+          Google's brand reviewer, which does not execute this SPA's
+          JavaScript) gets the answer before the poetry. */}
+      <section className="border-t border-white/5 bg-zinc-950/60">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 text-center">
+          <p className="font-mono text-[10px] sm:text-xs tracking-[0.3em] uppercase text-amber-400/90 mb-4">
+            What Flexzora is
+          </p>
+          <p className="text-zinc-300 text-base sm:text-lg leading-relaxed">
+            Flexzora is the marketplace and operations platform for live-event production.
+            Production companies post crew calls for riggers, stagehands, drivers and more;
+            workers find shifts matched to their skills and location, clock in on site,
+            and get paid when the work is approved. Scheduling, compliance paperwork,
+            deal memos and invoicing — one place instead of ten threads.
+          </p>
+        </div>
+      </section>
 
       {/* Real life. Solved. — option B pain cards. Sits directly under the
           hero: this is the "here's what Flexzora actually does" section,
