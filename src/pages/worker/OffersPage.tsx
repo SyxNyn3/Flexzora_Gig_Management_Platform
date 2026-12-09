@@ -183,13 +183,6 @@ const OffersPage: React.FC = () => {
     toast.success('Token regenerated — update the script if it was already installed');
   };
 
-  const copyToken = async () => {
-    if (!ingestToken) return;
-    await navigator.clipboard.writeText(ingestToken);
-    setTokenCopied(true);
-    setTimeout(() => setTokenCopied(false), 2000);
-  };
-
   // Filter dimensions derived from whatever offers exist — company comes
   // from the LLM parse (falling back to sender), year from the parsed
   // call date (falling back to when the offer landed).
@@ -313,27 +306,36 @@ const OffersPage: React.FC = () => {
         </div>
       )}
 
-      {/* Gmail bridge — the Apps Script path. Native Gmail sync needs a
-          restricted Google scope we can't get until verification; the
-          bridge runs inside the worker's own Gmail instead, so it works
-          today. Token is per-worker and revocable. */}
+      {/* Email forwarding — the no-OAuth ingest path. gmail.readonly is a
+          restricted Google scope blocked until verification, so instead of
+          Flexzora reading Gmail via API, the worker's own Gmail filter
+          forwards only offer-looking mail to their private ingest address.
+          ~3 minutes in Gmail settings, no code, no consent screen. Token
+          is per-worker, revocable, and embedded in the address itself. */}
       <Card className="mt-8 border-amber-400/30">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Link2 className="h-5 w-5 text-amber-400" /> Gmail bridge</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Link2 className="h-5 w-5 text-amber-400" /> Forward offers to Flexzora</CardTitle>
           <CardDescription>
-            Connect your Gmail without OAuth — a small script inside your own inbox forwards
-            offer-looking emails here every 30 minutes. Takes about 5 minutes to set up.
+            Have Gmail send only gig-offer emails to your private Flexzora address —
+            no passwords, no app passwords, no Google permissions needed.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <ol className="text-sm text-muted-foreground space-y-1.5 list-decimal list-inside">
-            <li>Download the bridge script: <a href="/gmail-bridge.gs" download className="text-amber-400 hover:underline">gmail-bridge.gs</a></li>
-            <li>Go to <span className="text-foreground">script.google.com</span> signed into the Gmail you want scanned → New project → paste the script</li>
-            <li>Paste your ingest token into <code className="text-xs bg-muted px-1 rounded">CONFIG.INGEST_TOKEN</code>, save, run <code className="text-xs bg-muted px-1 rounded">install()</code> once and approve</li>
+            <li>In Gmail: <span className="text-foreground">Settings → See all settings → Forwarding and POP/IMAP</span> → Add forwarding address</li>
+            <li>Enter your private address below — Gmail emails it a confirmation, which Flexzora confirms automatically</li>
+            <li>Create a filter for offer mail (e.g. <code className="text-xs bg-muted px-1 rounded">subject:(gig OR call OR crew) OR from:(staging OR productions)</code>) → choose <span className="text-foreground">Forward it to</span> your address</li>
           </ol>
           <div className="flex items-center gap-2">
-            <code className="flex-1 text-xs bg-muted rounded px-3 py-2 truncate">{ingestToken ?? '…'}</code>
-            <Button size="sm" variant="outline" onClick={copyToken} disabled={!ingestToken}>
+            <code className="flex-1 text-xs bg-muted rounded px-3 py-2 truncate">
+              {ingestToken ? `crew-${ingestToken}@flexzora.pro` : '…'}
+            </code>
+            <Button size="sm" variant="outline" onClick={async () => {
+              if (!ingestToken) return;
+              await navigator.clipboard.writeText(`crew-${ingestToken}@flexzora.pro`);
+              setTokenCopied(true);
+              setTimeout(() => setTokenCopied(false), 2000);
+            }} disabled={!ingestToken}>
               {tokenCopied ? <CheckCheck className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             </Button>
             <Button size="sm" variant="ghost" onClick={regenerateToken} disabled={regenLoading}>
@@ -341,8 +343,8 @@ const OffersPage: React.FC = () => {
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            To scan a specific year or only certain companies, edit <code className="bg-muted px-1 rounded">YEAR</code> and{' '}
-            <code className="bg-muted px-1 rounded">COMPANIES</code> in the script's CONFIG block, then run <code className="bg-muted px-1 rounded">scan()</code> manually once.
+            Only emails matching your filter are forwarded — the rest of your inbox never leaves Gmail.
+            Prefer a script instead? <a href="/gmail-bridge.gs" download className="text-amber-400 hover:underline">Download the Apps Script bridge</a> as a fallback.
           </p>
         </CardContent>
       </Card>
