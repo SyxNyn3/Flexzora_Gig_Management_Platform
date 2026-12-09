@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {
   Mail, RefreshCw, Check, X, ArrowLeftRight, Loader2, Zap, Trash2, Plus,
+  Link2, Copy, CheckCheck,
 } from 'lucide-react';
 
 /**
@@ -75,6 +76,12 @@ const OffersPage: React.FC = () => {
   const [syncing, setSyncing] = useState(false);
   const [acting, setActing] = useState<string | null>(null);
   const [showRuleDialog, setShowRuleDialog] = useState(false);
+  // Gmail bridge: per-worker ingest token + inbox filters
+  const [ingestToken, setIngestToken] = useState<string | null>(null);
+  const [tokenCopied, setTokenCopied] = useState(false);
+  const [regenLoading, setRegenLoading] = useState(false);
+  const [companyFilter, setCompanyFilter] = useState('all');
+  const [yearFilter, setYearFilter] = useState('all');
 
   // New-rule form
   const [ruleName, setRuleName] = useState('');
@@ -86,14 +93,16 @@ const OffersPage: React.FC = () => {
 
   const load = useCallback(async () => {
     if (!profile?.id) return;
-    const [o, r] = await Promise.all([
+    const [o, r, p] = await Promise.all([
       supabase.from('gig_offers').select('*').eq('worker_id', profile.id)
         .order('created_at', { ascending: false }).limit(100),
       supabase.from('offer_rules').select('*').eq('worker_id', profile.id)
         .order('created_at', { ascending: false }),
+      supabase.from('profiles').select('gmail_ingest_token').eq('id', profile.id).single(),
     ]);
     setOffers((o.data ?? []) as GigOffer[]);
     setRules((r.data ?? []) as OfferRule[]);
+    setIngestToken((p.data as { gmail_ingest_token?: string } | null)?.gmail_ingest_token ?? null);
     setLoading(false);
   }, [profile?.id]);
 
@@ -159,7 +168,44 @@ const OffersPage: React.FC = () => {
     load();
   };
 
-  const pending = offers.filter((o) => o.status === 'new' || o.status === 'conflict');
+  const regenerateToken = async () => {
+    if (!profile?.id) return;
+    setRegenLoading(true);
+    const { data, error } = await supabase
+      .from('profiles')
+      .update({ gmail_ingest_token: crypto.randomUUID() })
+      .eq('id', profile.id)
+      .select('gmail_ingest_token')
+      .single();
+    setRegenLoading(false);
+    if (error) { toast.error('Could not regenerate token'); return; }
+    setIngestToken((data as { gmail_ingest_token?: string })?.gmail_ingest_token ?? null);
+    toast.success('Token regenerated — update the script if it was already installed');
+  };
+
+  const copyToken = async () => {
+    if (!ingestToken) return;
+    await navigator.clipboard.writeText(ingestToken);
+    setTokenCopied(true);
+    setTimeout(() => setTokenCopied(false), 2000);
+  };
+
+  // Filter dimensions derived from whatever offers exist — company comes
+  // from the LLM parse (falling back to sender), year from the parsed
+  // call date (falling back to when the offer landed).
+  const offerCompany = (o: GigOffer) => o.parsed?.company || o.sender || 'Unknown';
+  const offerYear = (o: GigOffer) => {
+    const d = o.parsed?.call_date ?? o.created_at;
+    const y = new Date(d).getFullYear();
+    return Number.isNaN(y) ? null : y;
+  };
+  const companies = Array.from(new Set(offers.map(offerCompany))).sort();
+  const years = Array.from(new Set(offers.map(offerYear).filter((y): y is number => y !== null))).sort((a, b) => b - a);
+
+  const pending = offers
+    .filter((o) => o.status === 'new' || o.status === 'conflict')
+    .filter((o) => companyFilter === 'all' || offerCompany(o) === companyFilter)
+    .filter((o) => yearFilter === 'all' || String(offerYear(o)) === yearFilter);
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -172,10 +218,30 @@ const OffersPage: React.FC = () => {
             Gig offers from production companies, pulled from your Gmail and parsed automatically.
           </p>
         </div>
-        <Button onClick={syncGmail} disabled={syncing}>
-          {syncing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
-          Sync Gmail
-        </Button>
+        <div className="flex items-center gap-2 shrink-0">
+          {companies.length > 1 && (
+            <Select value={companyFilter} onValueChange={setCompanyFilter}>
+              <SelectTrigger className="w-40"><SelectValue placeholder="All companies" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All companies</SelectItem>
+                {companies.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
+          {years.length > 1 && (
+            <Select value={yearFilter} onValueChange={setYearFilter}>
+              <SelectTrigger className="w-28"><SelectValue placeholder="All years" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All years</SelectItem>
+                {years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
+          <Button onClick={syncGmail} disabled={syncing} variant="outline">
+            {syncing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
+            Sync Gmail
+          </Button>
+        </div>
       </div>
 
       {loading ? (
@@ -186,7 +252,8 @@ const OffersPage: React.FC = () => {
             <Mail className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
             <p className="font-medium">No pending offers</p>
             <p className="text-sm text-muted-foreground mt-1">
-              Connect Gmail in Integrations, then hit Sync — offers from production companies will show up here parsed and ready to answer.
+              Set up the Gmail bridge below (5 min, runs inside your own inbox),
+              then offers from production companies show up here parsed and ready to answer.
             </p>
           </CardContent>
         </Card>
@@ -245,6 +312,40 @@ const OffersPage: React.FC = () => {
           })}
         </div>
       )}
+
+      {/* Gmail bridge — the Apps Script path. Native Gmail sync needs a
+          restricted Google scope we can't get until verification; the
+          bridge runs inside the worker's own Gmail instead, so it works
+          today. Token is per-worker and revocable. */}
+      <Card className="mt-8 border-amber-400/30">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Link2 className="h-5 w-5 text-amber-400" /> Gmail bridge</CardTitle>
+          <CardDescription>
+            Connect your Gmail without OAuth — a small script inside your own inbox forwards
+            offer-looking emails here every 30 minutes. Takes about 5 minutes to set up.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <ol className="text-sm text-muted-foreground space-y-1.5 list-decimal list-inside">
+            <li>Download the bridge script: <a href="/gmail-bridge.gs" download className="text-amber-400 hover:underline">gmail-bridge.gs</a></li>
+            <li>Go to <span className="text-foreground">script.google.com</span> signed into the Gmail you want scanned → New project → paste the script</li>
+            <li>Paste your ingest token into <code className="text-xs bg-muted px-1 rounded">CONFIG.INGEST_TOKEN</code>, save, run <code className="text-xs bg-muted px-1 rounded">install()</code> once and approve</li>
+          </ol>
+          <div className="flex items-center gap-2">
+            <code className="flex-1 text-xs bg-muted rounded px-3 py-2 truncate">{ingestToken ?? '…'}</code>
+            <Button size="sm" variant="outline" onClick={copyToken} disabled={!ingestToken}>
+              {tokenCopied ? <CheckCheck className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={regenerateToken} disabled={regenLoading}>
+              {regenLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Regenerate'}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            To scan a specific year or only certain companies, edit <code className="bg-muted px-1 rounded">YEAR</code> and{' '}
+            <code className="bg-muted px-1 rounded">COMPANIES</code> in the script's CONFIG block, then run <code className="bg-muted px-1 rounded">scan()</code> manually once.
+          </p>
+        </CardContent>
+      </Card>
 
       {/* Auto-rules */}
       <Card className="mt-8">

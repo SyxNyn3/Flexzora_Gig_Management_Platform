@@ -1,5 +1,14 @@
 import { serve } from "https://deno.land/std@0.192.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.39.0";
+import {
+  GMAIL_API,
+  OFFER_RE,
+  applyOfferRules,
+  deleteGoogleEvent,
+  parseOfferWithLLM,
+  pushGoogleEvent,
+  validGoogleToken,
+} from "../_shared/offerIngest.ts";
 
 /**
  * Native Google OAuth for Flexzora — replaces One Connect for Google apps.
@@ -45,12 +54,6 @@ const SCOPES = [
   "profile",
   "https://www.googleapis.com/auth/calendar.events",
 ].join(" ");
-
-const GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me";
-// Reuses the llm-proxy secrets — same Gemini OpenAI-compatible endpoint.
-const LLM_BASE = Deno.env.get("LLM_BASE_URL") || "";
-const LLM_KEY = Deno.env.get("LLM_API_KEY") || "";
-const LLM_MODEL = Deno.env.get("LLM_MODEL") || "";
 
 const GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN = "https://oauth2.googleapis.com/token";
@@ -105,116 +108,13 @@ async function loadConnection(profileId: string): Promise<GoogleConn | null> {
   return data as GoogleConn | null;
 }
 
-/** Returns a valid access token, refreshing via refresh_token when expired. */
-async function validToken(conn: GoogleConn): Promise<string | null> {
-  const expiry = conn.token_expiry ? new Date(conn.token_expiry).getTime() : 0;
-  if (expiry > Date.now() + 60_000) return conn.access_token;
-  if (!conn.refresh_token) return null;
-  const res = await fetch(GOOGLE_TOKEN, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: conn.refresh_token,
-      grant_type: "refresh_token",
-    }),
-  });
-  const tok = await res.json();
-  if (!res.ok || !tok.access_token) return null;
-  await admin.from("google_connections").update({
-    access_token: tok.access_token,
-    token_expiry: new Date(Date.now() + (tok.expires_in ?? 3600) * 1000).toISOString(),
-    updated_at: new Date().toISOString(),
-  }).eq("user_id", conn.user_id);
-  return tok.access_token;
-}
-
-/** Push one calendar_events row to Google Calendar (insert or patch). */
-async function pushEvent(conn: GoogleConn, eventId: string) {
-  const token = await validToken(conn);
-  if (!token) return { ok: false, reason: "token" };
-
-  const { data: ev } = await admin
-    .from("calendar_events").select("*").eq("id", eventId).maybeSingle();
-  if (!ev) return { ok: false, reason: "missing" };
-
-  // Echo guard: events imported FROM Google (metadata.source='google')
-  // must never be pushed back — that would duplicate them remotely and
-  // the pull/push pair would fight forever.
-  if ((ev.metadata as Record<string, unknown> | null)?.source === "google") {
-    return { ok: false, reason: "echo" };
-  }
-
-  const { data: link } = await admin
-    .from("google_event_links").select("google_event_id")
-    .eq("user_id", conn.user_id).eq("flexzora_event_id", eventId).maybeSingle();
-
-  const meta = (ev.metadata ?? {}) as Record<string, unknown>;
-  const body = {
-    summary: ev.title,
-    description: ev.description ?? undefined,
-    start: ev.all_day
-      ? { date: ev.start_time.slice(0, 10) }
-      : { dateTime: ev.start_time, timeZone: "UTC" },
-    end: ev.end_time
-      ? (ev.all_day
-        ? { date: new Date(new Date(ev.end_time).getTime() + 86400000).toISOString().slice(0, 10) }
-        : { dateTime: ev.end_time, timeZone: "UTC" })
-      : undefined,
-    extendedProperties: { private: { flexzora_event_id: ev.id, event_type: ev.event_type, gig_id: String(meta.gig_id ?? "") } },
-  };
-
-  const base = `${CAL_API}/calendars/${encodeURIComponent(conn.calendar_id)}/events`;
-  const res = link?.google_event_id
-    ? await fetch(`${base}/${encodeURIComponent(link.google_event_id)}`, {
-        method: "PATCH", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      })
-    : await fetch(base, {
-        method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-
-  if (res.status === 404 && link?.google_event_id) {
-    // Remote event was deleted in Google — recreate and re-link.
-    const retry = await fetch(base, {
-      method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (!retry.ok) return { ok: false, reason: `google ${retry.status}` };
-    const gj = await retry.json();
-    await admin.from("google_event_links").upsert({
-      user_id: conn.user_id, flexzora_event_id: ev.id,
-      google_event_id: gj.id, google_calendar_id: conn.calendar_id,
-    }, { onConflict: "user_id,flexzora_event_id" });
-    return { ok: true };
-  }
-  if (!res.ok) return { ok: false, reason: `google ${res.status}` };
-
-  const gj = await res.json();
-  await admin.from("google_event_links").upsert({
-    user_id: conn.user_id, flexzora_event_id: ev.id,
-    google_event_id: gj.id, google_calendar_id: conn.calendar_id,
-    updated_at: new Date().toISOString(),
-  }, { onConflict: "user_id,flexzora_event_id" });
-  return { ok: true };
-}
-
-async function deleteRemoteEvent(conn: GoogleConn, eventId: string) {
-  const token = await validToken(conn);
-  if (!token) return;
-  const { data: link } = await admin
-    .from("google_event_links").select("google_event_id")
-    .eq("user_id", conn.user_id).eq("flexzora_event_id", eventId).maybeSingle();
-  if (!link) return;
-  await fetch(
-    `${CAL_API}/calendars/${encodeURIComponent(conn.calendar_id)}/events/${encodeURIComponent(link.google_event_id)}`,
-    { method: "DELETE", headers: { Authorization: `Bearer ${token}` } },
-  );
-  await admin.from("google_event_links").delete()
-    .eq("user_id", conn.user_id).eq("flexzora_event_id", eventId);
-}
+// Thin wrappers over _shared/offerIngest — same implementations now
+// serve the gmail-ingest Apps Script bridge webhook.
+const validToken = (conn: GoogleConn) => validGoogleToken(admin, conn, clientId, clientSecret);
+const pushEvent = (conn: GoogleConn, eventId: string) =>
+  pushGoogleEvent(admin, conn, eventId, clientId, clientSecret);
+const deleteRemoteEvent = (conn: GoogleConn, eventId: string) =>
+  deleteGoogleEvent(admin, conn, eventId, clientId, clientSecret);
 
 /** Push every future calendar_events row for a user (initial + manual sync). */
 async function syncAll(profileId: string) {
@@ -230,109 +130,6 @@ async function syncAll(profileId: string) {
     if (r.ok) synced++;
   }
   return { synced, skipped: false };
-}
-
-/** Extract structured offer fields from an email via the configured LLM.
- *  Falls back to empty object on any failure — a raw offer is still useful. */
-async function parseOfferWithLLM(subject: string, snippet: string, from: string) {
-  if (!LLM_BASE || !LLM_KEY || !LLM_MODEL) return {};
-  try {
-    const res = await fetch(`${LLM_BASE}/chat/completions`, {
-      method: "POST",
-      headers: { "Authorization": `Bearer ${LLM_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: LLM_MODEL,
-        temperature: 0,
-        max_tokens: 400,
-        messages: [
-          {
-            role: "system",
-            content: "You extract gig/shift offer details from production crew emails. Reply with ONLY a JSON object, no prose: {\"is_offer\":bool,\"role\":string|null,\"company\":string|null,\"call_date\":\"ISO8601\"|null,\"end_date\":\"ISO8601\"|null,\"location\":string|null,\"rate\":number|null,\"notes\":string|null}. Dates must be absolute ISO; if only relative dates appear, resolve them against today. is_offer=false for marketing/newsletters.",
-          },
-          { role: "user", content: `From: ${from}\nSubject: ${subject}\n\n${snippet}` },
-        ],
-      }),
-    });
-    if (!res.ok) return {};
-    const data = await res.json();
-    const text = data?.choices?.[0]?.message?.content ?? "";
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    return jsonMatch ? JSON.parse(jsonMatch[0]) : {};
-  } catch {
-    return {};
-  }
-}
-
-/** Evaluate a worker's enabled offer_rules against freshly ingested offers.
- *  Matching rules auto-accept / decline / counter; require_no_conflict rules
- *  flag overlapping calls as 'conflict' for manual review instead. */
-async function applyOfferRules(profileId: string, offerIds: string[]) {
-  if (!offerIds.length) return { evaluated: 0, acted: 0 };
-  const { data: rules } = await admin
-    .from("offer_rules").select("*").eq("worker_id", profileId).eq("enabled", true);
-  if (!rules?.length) return { evaluated: offerIds.length, acted: 0 };
-
-  const { data: offers } = await admin
-    .from("gig_offers").select("*").in("id", offerIds).eq("status", "new");
-  let acted = 0;
-
-  for (const offer of offers ?? []) {
-    const haystack = `${offer.sender ?? ""} ${offer.subject ?? ""} ${offer.body_excerpt ?? ""}`.toLowerCase();
-    const rule = (rules as Record<string, unknown>[]).find((r) => {
-      const senderMatch = !r.match_sender ||
-        haystack.includes(String(r.match_sender).toLowerCase());
-      const kw = (r.match_keywords as string[] | null) ?? [];
-      const kwMatch = kw.length === 0 || kw.some((k) => haystack.includes(k.toLowerCase()));
-      return senderMatch && kwMatch;
-    });
-    if (!rule) continue;
-
-    const parsed = (offer.parsed ?? {}) as Record<string, unknown>;
-    let status = String(rule.action);
-
-    // Conflict gate: does the parsed call window overlap a real calendar event?
-    if (rule.require_no_conflict && parsed.call_date) {
-      const start = new Date(String(parsed.call_date));
-      const end = parsed.end_date ? new Date(String(parsed.end_date)) : new Date(start.getTime() + 8 * 3600_000);
-      const { data: overlap } = await admin
-        .from("calendar_events").select("id")
-        .eq("user_id", profileId)
-        .lt("start_time", end.toISOString())
-        .or(`end_time.gt.${start.toISOString()},end_time.is.null`)
-        .limit(1);
-      if (overlap?.length) {
-        await admin.from("gig_offers").update({
-          status: "conflict", updated_at: new Date().toISOString(),
-        }).eq("id", offer.id);
-        continue;
-      }
-    }
-
-    const patch: Record<string, unknown> = {
-      status, updated_at: new Date().toISOString(),
-    };
-    if (status === "countered" && rule.counter_rate) {
-      patch.parsed = { ...parsed, counter_rate: rule.counter_rate };
-    }
-    await admin.from("gig_offers").update(patch).eq("id", offer.id);
-
-    // Auto-accepted calls land on the calendar (which then pushes to Google).
-    if (status === "accepted" && parsed.call_date) {
-      await admin.from("calendar_events").insert({
-        user_id: profileId,
-        title: `🎪 ${parsed.role ?? "Gig"} — ${parsed.company ?? offer.sender ?? "offer"}`,
-        description: `Auto-accepted by rule "${rule.name}".\n${parsed.location ?? ""}`,
-        event_type: "gig",
-        start_time: String(parsed.call_date),
-        end_time: parsed.end_date ? String(parsed.end_date) : undefined,
-        all_day: false,
-        color: "#10B981",
-        metadata: { source: "offer", offer_id: offer.id, auto_rule: rule.name },
-      });
-    }
-    acted++;
-  }
-  return { evaluated: offers?.length ?? 0, acted };
 }
 
 serve(async (req) => {
@@ -595,10 +392,8 @@ serve(async (req) => {
       const list = await listRes.json();
       const ids: string[] = (list.messages ?? []).map((m: { id: string }) => m.id);
 
-      // Keyword gate — cheap prefilter before spending LLM tokens. Production
-      // crew offers almost always contain one of these in subject/snippet.
-      const OFFER_RE = /\b(gig|call\s?time|load[- ]?in|strike|crew|shift|festival|concert|stage|backstage|tech(?:nician)?|rigging|a2|audio|lighting|video|forklift|security|talent)\b/i;
-
+      // OFFER_RE imported from _shared/offerIngest — same prefilter the
+      // gmail-ingest bridge applies server-side.
       const candidates: { id: string; from: string; subject: string; snippet: string; date: string }[] = [];
       for (const id of ids.slice(0, 50)) {
         const mres = await fetch(
@@ -634,7 +429,7 @@ serve(async (req) => {
       }
 
       // Auto-rules: evaluate only freshly inserted offers.
-      const auto = await applyOfferRules(profileId, newOfferIds);
+      const auto = await applyOfferRules(admin, profileId, newOfferIds);
       return json({ scanned: ids.length, candidates: candidates.length, parsed: parsed_count, inserted, auto });
     }
 
