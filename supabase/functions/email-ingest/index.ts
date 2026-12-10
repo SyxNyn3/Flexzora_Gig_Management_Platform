@@ -15,11 +15,11 @@ import {
  * until Google's restricted-scope verification completes. This
  * function is the no-OAuth alternative: the worker forwards
  * offer-looking mail to their private ingest address
- * (crew-<token>@inbound.flexzora.pro) via a normal Gmail filter.
+ * (crew-<token>@flexzora.pro) via a normal Gmail filter.
  * Only matching mail ever leaves their inbox — no scope grant, no
  * Apps Script, ~3 minutes of Gmail settings.
  *
- * Flow: Resend inbound (MX on inbound.flexzora.pro) → email.received
+ * Flow: Resend inbound (MX on flexzora.pro) → email.received
  * webhook → we verify the svix signature → pull the parsed body via
  * Resend's receiving API (webhooks carry metadata only) → extract the
  * worker token from the recipient address → same OFFER_RE → LLM parse

@@ -124,3 +124,13 @@ verify_jwt = false
 # carries X-Internal-Secret (INTERNAL_SHARED_SECRET), not a user JWT.
 [functions.send-welcome-email]
 verify_jwt = false
+
+# Inbound email webhook — Resend POSTs email.received events with an svix
+# signature, no Supabase JWT. The signature IS the credential.
+[functions.email-ingest]
+verify_jwt = false
+
+# Worker Gmail bridge — Apps Script / forwarding callers carry no JWT; the
+# per-worker gmail_ingest_token in the payload is the credential.
+[functions.gmail-ingest]
+verify_jwt = false

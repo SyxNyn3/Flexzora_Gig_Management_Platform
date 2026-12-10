@@ -11,7 +11,7 @@ timesheets, expenses, deal memos, and payouts.
 (Postgres + RLS + Edge Functions) · Stripe Connect
 
 [![CI](https://github.com/SyxNyn3/Flexzora_Gig_Management_Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/SyxNyn3/Flexzora_Gig_Management_Platform/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: Elastic-2.0](https://img.shields.io/badge/License-Elastic_2.0-blue.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)](https://www.typescriptlang.org/)
 [![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ecf8e)](https://supabase.com/)
 [![React](https://img.shields.io/badge/React-18%20%2B%20Vite-149eca)](https://react.dev/)
@@ -52,7 +52,7 @@ timesheets, expenses, deal memos, and payouts.
               │                SUPABASE PROJECT                   │
               │ ┌─────────────────┐   ┌─────────────────────────┐ │
               │ │ Postgres + RLS  │   │   Edge Functions (24)   │ │
-              │ │ 119 migrations  │   │ stripe-webhook · payout │ │
+              │ │ 126 migrations  │   │ stripe-webhook · payout │ │
               │ │ 48 pgTAP tests  │   │ push · ical · mail      │ │
               │ └────────┬────────┘   └──────┬─────────┬────────┘ │
               └──────────┼───────────────────┼─────────┼──────────┘
@@ -84,7 +84,7 @@ Notable backend decisions:
   are impossible by design.
 - **Anonymous surface is whitelisted** — four public RPCs and
   `verify_jwt=false` functions, each with abuse guards.
-- **Additive migrations only** — 119 ordered migrations mirror every
+- **Additive migrations only** — 126 ordered migrations mirror every
   remote-applied change; nothing destructive without approval.
 
 ## Repo layout
@@ -98,7 +98,7 @@ src/components/      Feature modules (calendar, finances, integrations,
                      landing, dashboard) built on shadcn/ui primitives
 src/lib/             Domain modules: marketplace, dealMemos,
                      workerInvoices, payments, push, broadcast, copilot
-supabase/migrations/ Ordered schema history (119 migrations)
+supabase/migrations/ Ordered schema history (126 migrations)
 supabase/functions/  Edge functions — payments, push, ical, mail,
 supabase/tests/      pgTAP database regression suite (48 files)
 docs/                Launch checklist, backlog, agent-knowledge ledger,
@@ -173,4 +173,4 @@ lessons from past audits are kept in `docs/agent-knowledge/`.
 
 ## License
 
-MIT — see `LICENSE`.
+Elastic License 2.0 — see `LICENSE`. Source-available: use, study, and self-host freely; providing Flexzora as a hosted service to third parties is not permitted.

@@ -113,8 +113,8 @@ async function loadConnection(profileId: string): Promise<GoogleConn | null> {
 const validToken = (conn: GoogleConn) => validGoogleToken(admin, conn, clientId, clientSecret);
 const pushEvent = (conn: GoogleConn, eventId: string) =>
   pushGoogleEvent(admin, conn, eventId, clientId, clientSecret);
-const deleteRemoteEvent = (conn: GoogleConn, eventId: string) =>
-  deleteGoogleEvent(admin, conn, eventId, clientId, clientSecret);
+const deleteRemoteEvent = (conn: GoogleConn, eventId: string, googleEventId?: string) =>
+  deleteGoogleEvent(admin, conn, eventId, clientId, clientSecret, googleEventId);
 
 /** Push every future calendar_events row for a user (initial + manual sync). */
 async function syncAll(profileId: string) {
@@ -200,12 +200,15 @@ serve(async (req) => {
     if (action === "sync-event") {
       const secret = req.headers.get("X-Push-Secret") || "";
       if (!pushSecret || secret !== pushSecret) return json({ error: "Forbidden" }, 403);
-      const { user_id, event_id, op } = body ?? {};
+      const { user_id, event_id, op, google_event_id } = body ?? {};
       if (!user_id || !event_id) return json({ error: "bad request" }, 400);
       const conn = await loadConnection(user_id);
       if (!conn) return json({ ok: true, skipped: "no connection" });
-      if (op === "delete") await deleteRemoteEvent(conn, event_id);
-      else await pushEvent(conn, event_id);
+      if (op === "delete") {
+        await deleteRemoteEvent(conn, event_id, typeof google_event_id === "string" ? google_event_id : undefined);
+      } else {
+        await pushEvent(conn, event_id);
+      }
       return json({ ok: true });
     }
 

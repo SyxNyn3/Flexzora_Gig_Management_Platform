@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.39.0";
+import { mapRuleAction } from "./offerRules.ts";
 
 /**
  * Shared gig-offer ingestion pipeline — used by both google-connect
@@ -144,15 +145,23 @@ export async function deleteGoogleEvent(
   eventId: string,
   clientId: string,
   clientSecret: string,
+  knownGoogleEventId?: string,
 ) {
   const token = await validGoogleToken(admin, conn, clientId, clientSecret);
   if (!token) return;
-  const { data: link } = await admin
-    .from("google_event_links").select("google_event_id")
-    .eq("user_id", conn.user_id).eq("flexzora_event_id", eventId).maybeSingle();
-  if (!link) return;
+  // The BEFORE DELETE trigger captures google_event_id in the webhook
+  // payload because the FK cascade removes the link row before an
+  // AFTER-triggered call could read it. When provided, skip the lookup.
+  let googleEventId = knownGoogleEventId;
+  if (!googleEventId) {
+    const { data: link } = await admin
+      .from("google_event_links").select("google_event_id")
+      .eq("user_id", conn.user_id).eq("flexzora_event_id", eventId).maybeSingle();
+    googleEventId = link?.google_event_id;
+  }
+  if (!googleEventId) return;
   await fetch(
-    `${CAL_API}/calendars/${encodeURIComponent(conn.calendar_id)}/events/${encodeURIComponent(link.google_event_id)}`,
+    `${CAL_API}/calendars/${encodeURIComponent(conn.calendar_id)}/events/${encodeURIComponent(googleEventId)}`,
     { method: "DELETE", headers: { Authorization: `Bearer ${token}` } },
   );
   await admin.from("google_event_links").delete()
@@ -219,7 +228,9 @@ export async function applyOfferRules(
     if (!rule) continue;
 
     const parsed = (offer.parsed ?? {}) as Record<string, unknown>;
-    const status = String(rule.action);
+    // offer_rules.action is a verb; gig_offers.status is a state — map or skip.
+    const status = mapRuleAction(rule.action);
+    if (!status) continue;
 
     // Conflict gate: does the parsed call window overlap a real calendar event?
     if (rule.require_no_conflict && parsed.call_date) {

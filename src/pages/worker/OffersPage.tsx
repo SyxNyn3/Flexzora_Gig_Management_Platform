@@ -11,13 +11,14 @@ import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {
-  Mail, RefreshCw, Check, X, ArrowLeftRight, Loader2, Zap, Trash2, Plus,
+  Mail, Check, X, ArrowLeftRight, Loader2, Zap, Trash2, Plus,
   Link2, Copy, CheckCheck,
 } from 'lucide-react';
 
 /**
- * Gig-offer inbox — production-company offers ingested from the worker's
- * Gmail (google-connect gmail-sync) land here parsed and deduped. Workers
+ * Gig-offer inbox — production-company offers ingested via email
+ * forwarding (Resend inbound → email-ingest) or the Apps Script bridge
+ * land here parsed and deduped. Workers
  * accept / decline / counter each one; accepting logs the call to their
  * calendar (which then pushes to Google Calendar automatically).
  * Auto-rules below let them pre-approve patterns like "always take rigging
@@ -73,7 +74,7 @@ const OffersPage: React.FC = () => {
   const [offers, setOffers] = useState<GigOffer[]>([]);
   const [rules, setRules] = useState<OfferRule[]>([]);
   const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState(false);
+
   const [acting, setActing] = useState<string | null>(null);
   const [showRuleDialog, setShowRuleDialog] = useState(false);
   // Gmail bridge: per-worker ingest token + inbox filters
@@ -108,26 +109,10 @@ const OffersPage: React.FC = () => {
 
   useEffect(() => { load(); }, [load]);
 
-  const syncGmail = async () => {
-    setSyncing(true);
-    const { data, error } = await supabase.functions.invoke('google-connect', {
-      body: { action: 'gmail-sync' },
-    });
-    setSyncing(false);
-    if (error) {
-      // functions.invoke throws on non-2xx — the response body still holds
-      // our {error} detail, so read it before falling back to a generic msg.
-      let detail = '';
-      try {
-        const ctx = (error as { context?: Response }).context;
-        if (ctx) detail = (await ctx.json())?.error ?? '';
-      } catch { /* body already consumed or not json */ }
-      toast.error(detail || 'Gmail sync failed');
-      return;
-    }
-    toast.success(`Scanned ${data?.scanned ?? 0} emails — ${data?.inserted ?? 0} new offers, ${data?.auto?.acted ?? 0} auto-handled`);
-    load();
-  };
+  // Native Gmail API sync stays hidden until Google's restricted-scope
+  // verification clears — the working ingest paths are calendar sync and
+  // email forwarding (card below). The gmail-sync action remains in
+  // google-connect for when verification lands.
 
   const decide = async (offer: GigOffer, decision: 'accepted' | 'declined' | 'countered', counterRate?: number) => {
     setActing(offer.id);
@@ -230,10 +215,6 @@ const OffersPage: React.FC = () => {
               </SelectContent>
             </Select>
           )}
-          <Button onClick={syncGmail} disabled={syncing} variant="outline">
-            {syncing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
-            Sync Gmail
-          </Button>
         </div>
       </div>
 
