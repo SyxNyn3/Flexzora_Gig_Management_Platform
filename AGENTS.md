@@ -21,9 +21,9 @@ RLS + PostgREST RPCs + Deno edge functions. Deploys to GitHub Pages via
 - **Anonymous surface is whitelisted**: 4 public RPCs +
   `verify_jwt=false` functions. Anything new needs explicit
   justification + abuse guards before shipping.
-- **`docs/agent-knowledge/`** — the security lessons ledger. Add an
-  entry when a new vulnerability class is found or fixed; the entries
-  are source material for generated agent instruction files.
+- **`docs/agent-knowledge/`** — the security lessons ledger, maintained in
+  the private `SyxNyn3/flexzora-ops` repo (moved out of this public repo).
+  Add an entry there when a new vulnerability class is found or fixed.
 - **`docs/LAUNCH_CHECKLIST.md`** — the readiness ledger, now maintained in
   the private `SyxNyn3/flexzora-ops` repo (internal ops docs were moved
   out of this public repo). Update it there when verified/blocked status

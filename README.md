@@ -78,7 +78,7 @@ Notable backend decisions:
 
 - **`profiles.id` ≠ `auth.users.id`** — every worker/company foreign key
   uses the application profile PK; this distinction is a recurring
-  source of RLS bugs and is documented in `docs/agent-knowledge/`.
+  source of RLS bugs.
 - **Waitlist writes are RPC-only** — `submit-waitlist` edge function +
   `waitlist_fill_crew_card` RPC + sanitize trigger; direct table inserts
   are impossible by design.
@@ -101,8 +101,7 @@ src/lib/             Domain modules: marketplace, dealMemos,
 supabase/migrations/ Ordered schema history (129 migrations)
 supabase/functions/  Edge functions — payments, push, ical, mail,
 supabase/tests/      pgTAP database regression suite (48 files)
-docs/                Launch checklist, backlog, agent-knowledge ledger,
-                     competitive research, runbooks
+docs/                Testing plans, implementation notes, troubleshooting
 ```
 
 ## Quick start
@@ -159,8 +158,7 @@ for the verification approach.
 
 See `CONTRIBUTING.md` for the workflow (small PRs, immutable
 migrations, pgTAP for any RLS change). Report vulnerabilities privately
-per `SECURITY.md` — this repo runs secret scanning in CI. Security
-lessons from past audits are kept in `docs/agent-knowledge/`.
+per `SECURITY.md` — this repo runs secret scanning in CI.
 
 ## Acknowledgments
 

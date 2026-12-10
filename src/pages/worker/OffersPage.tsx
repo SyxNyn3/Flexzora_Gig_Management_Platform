@@ -84,10 +84,12 @@ const OffersPage: React.FC = () => {
   const [companyFilter, setCompanyFilter] = useState('all');
   const [yearFilter, setYearFilter] = useState('all');
   // Single source for the ingest address — must match the Resend inbound
-  // domain (flexzora.pro root; MX → receive.forge.rmta.net). If the
-  // receiving domain ever moves to a subdomain, change it here AND in
-  // email-ingest's tokenFromRecipient docs.
-  const ingestAddress = ingestToken ? `crew-${ingestToken}@flexzora.pro` : null;
+  // domain (inbound.flexzora.pro; MX on the `inbound` host →
+  // receive.forge.rmta.net). Deliberately a subdomain: an MX on the root
+  // would route ALL @flexzora.pro mail into Resend and block real email
+  // hosting later. tokenFromRecipient only needs the uuid, so the
+  // function needs no change if this ever moves again.
+  const ingestAddress = ingestToken ? `crew-${ingestToken}@inbound.flexzora.pro` : null;
 
   // New-rule form
   const [ruleName, setRuleName] = useState('');
