@@ -30,7 +30,7 @@ export interface GoogleConn {
 
 // Cheap prefilter before spending LLM tokens. Production crew offers
 // almost always contain one of these in subject/snippet/sender.
-export const OFFER_RE = /\b(gig|call\s?time|load[- ]?in|strike|crew|shift|festival|concert|stage|backstage|tech(?:nician)?|rigging|a2|audio|lighting|video|forklift|security|talent)\b/i;
+export const OFFER_RE = /\b(gig|call\s?time|call ?sheet|load[- ]?in|strike|crew|shift|festival|concert|stage|backstage|tech(?:nician)?|rigging|a2|audio|lighting|video|forklift|security|talent|booked|rate ?sheet|on hold|wrangler|electrician|carpenter|production assistant|best boy|advance|badge|catering|hospitality|runner|driver)\b/i;
 
 /** Returns a valid Google access token, refreshing via refresh_token when expired. */
 export async function validGoogleToken(
@@ -89,17 +89,21 @@ export async function pushGoogleEvent(
     .eq("user_id", conn.user_id).eq("flexzora_event_id", eventId).maybeSingle();
 
   const meta = (ev.metadata ?? {}) as Record<string, unknown>;
+  // Google requires an end time — synthesize start+1h when the event has
+  // none (open-ended calls) instead of sending end: undefined, which
+  // Google rejects or treats inconsistently.
+  const endIso = ev.end_time
+    ? ev.end_time
+    : new Date(new Date(ev.start_time).getTime() + 3600_000).toISOString();
   const body = {
     summary: ev.title,
     description: ev.description ?? undefined,
     start: ev.all_day
       ? { date: ev.start_time.slice(0, 10) }
       : { dateTime: ev.start_time, timeZone: "UTC" },
-    end: ev.end_time
-      ? (ev.all_day
-        ? { date: new Date(new Date(ev.end_time).getTime() + 86400000).toISOString().slice(0, 10) }
-        : { dateTime: ev.end_time, timeZone: "UTC" })
-      : undefined,
+    end: ev.all_day
+      ? { date: new Date(new Date(endIso).getTime() + 86400000).toISOString().slice(0, 10) }
+      : { dateTime: endIso, timeZone: "UTC" },
     extendedProperties: { private: { flexzora_event_id: ev.id, event_type: ev.event_type, gig_id: String(meta.gig_id ?? "") } },
   };
 
@@ -171,7 +175,7 @@ export async function deleteGoogleEvent(
 /** Extract structured offer fields from an email via the configured LLM.
  *  Falls back to empty object on any failure — a raw offer is still useful. */
 export async function parseOfferWithLLM(subject: string, snippet: string, from: string) {
-  if (!LLM_BASE || !LLM_KEY || !LLM_MODEL) return {};
+  if (!LLM_BASE || !LLM_KEY || !LLM_MODEL) return { parse_failed: true };
   try {
     const res = await fetch(`${LLM_BASE}/chat/completions`, {
       method: "POST",
@@ -183,19 +187,26 @@ export async function parseOfferWithLLM(subject: string, snippet: string, from: 
         messages: [
           {
             role: "system",
-            content: "You extract gig/shift offer details from production crew emails. Reply with ONLY a JSON object, no prose: {\"is_offer\":bool,\"role\":string|null,\"company\":string|null,\"call_date\":\"ISO8601\"|null,\"end_date\":\"ISO8601\"|null,\"location\":string|null,\"rate\":number|null,\"notes\":string|null}. Dates must be absolute ISO; if only relative dates appear, resolve them against today. is_offer=false for marketing/newsletters.",
+            // Ground relative dates: without today's date the model can't
+            // resolve "Friday" or "next week" into absolute ISO.
+            content: `Today is ${new Date().toISOString().slice(0, 10)}. You extract gig/shift offer details from production crew emails. Reply with ONLY a JSON object, no prose: {"is_offer":bool,"role":string|null,"company":string|null,"call_date":"ISO8601"|null,"end_date":"ISO8601"|null,"location":string|null,"rate":number|null,"notes":string|null}. Dates must be absolute ISO; if only relative dates appear, resolve them against today. is_offer=false for marketing/newsletters/receipts.`,
           },
           { role: "user", content: `From: ${from}\nSubject: ${subject}\n\n${snippet}` },
         ],
       }),
     });
-    if (!res.ok) return {};
+    if (!res.ok) return { parse_failed: true };
     const data = await res.json();
     const text = data?.choices?.[0]?.message?.content ?? "";
     const jsonMatch = text.match(/\{[\s\S]*\}/);
-    return jsonMatch ? JSON.parse(jsonMatch[0]) : {};
+    if (!jsonMatch) return { parse_failed: true };
+    try {
+      return JSON.parse(jsonMatch[0]);
+    } catch {
+      return { parse_failed: true };
+    }
   } catch {
-    return {};
+    return { parse_failed: true };
   }
 }
 
@@ -243,9 +254,19 @@ export async function applyOfferRules(
         .or(`end_time.gt.${start.toISOString()},end_time.is.null`)
         .limit(1);
       if (overlap?.length) {
-        await admin.from("gig_offers").update({
+        const { error: conflictErr } = await admin.from("gig_offers").update({
           status: "conflict", updated_at: new Date().toISOString(),
         }).eq("id", offer.id);
+        if (conflictErr) {
+          console.error(`offer-rules conflict update failed for ${offer.id}:`, conflictErr.message);
+        } else {
+          await alertWorker(
+            admin, profileId,
+            "Offer conflicts with your calendar",
+            `${offer.subject ?? "A gig offer"} overlaps an existing event — review it on your Offers board.`,
+            offer.id, `offer:conflict:${offer.id}`,
+          );
+        }
         continue;
       }
     }
@@ -256,11 +277,17 @@ export async function applyOfferRules(
     if (status === "countered" && rule.counter_rate) {
       patch.parsed = { ...parsed, counter_rate: rule.counter_rate };
     }
-    await admin.from("gig_offers").update(patch).eq("id", offer.id);
+    const { error: updErr } = await admin.from("gig_offers").update(patch).eq("id", offer.id);
+    if (updErr) {
+      // Surface failures — a silently-failed rule write is how the enum
+      // mismatch went unnoticed. Log and skip the side effects below.
+      console.error(`offer-rules status update failed for offer ${offer.id} (rule "${rule.name}"):`, updErr.message);
+      continue;
+    }
 
     // Auto-accepted calls land on the calendar (which then pushes to Google).
     if (status === "accepted" && parsed.call_date) {
-      await admin.from("calendar_events").insert({
+      const { error: calErr } = await admin.from("calendar_events").insert({
         user_id: profileId,
         title: `🎪 ${parsed.role ?? "Gig"} — ${parsed.company ?? offer.sender ?? "offer"}`,
         description: `Auto-accepted by rule "${rule.name}".\n${parsed.location ?? ""}`,
@@ -271,10 +298,40 @@ export async function applyOfferRules(
         color: "#10B981",
         metadata: { source: "offer", offer_id: offer.id, auto_rule: rule.name },
       });
+      if (calErr) {
+        console.error(`offer-rules calendar insert failed for offer ${offer.id}:`, calErr.message);
+      } else {
+        // 'converted' = the accept produced a real calendar event — the
+        // offer is now on the worker's board, not just decided.
+        await admin.from("gig_offers").update({
+          status: "converted", updated_at: new Date().toISOString(),
+        }).eq("id", offer.id);
+      }
     }
     acted++;
   }
   return { evaluated: offers?.length ?? 0, acted };
+}
+
+/** Write a crew_alerts row — the crew_alert_push trigger turns it into
+ *  a push notification. dedupe_key makes repeats idempotent. */
+async function alertWorker(
+  admin: SupabaseClient,
+  workerId: string,
+  title: string,
+  body: string,
+  refId: string | null,
+  dedupeKey: string,
+) {
+  const { error } = await admin.from("crew_alerts").upsert({
+    worker_id: workerId,
+    kind: "custom",
+    title,
+    body,
+    ref_id: refId,
+    dedupe_key: dedupeKey,
+  }, { onConflict: "dedupe_key", ignoreDuplicates: true });
+  if (error) console.error(`crew_alert insert failed (${dedupeKey}):`, error.message);
 }
 
 /** Ingest one already-filtered candidate email into gig_offers.
@@ -297,6 +354,12 @@ export async function ingestOfferCandidate(
   if (existing) return { inserted: false as const, reason: "dup" };
 
   const parsed = await parseOfferWithLLM(c.subject, c.snippet, c.from);
+  // The LLM is the precision gate after the regex recall filter: an
+  // explicit is_offer=false means marketing/noise — don't store it.
+  // parse_failed rows still land so the worker can see the raw offer.
+  if (parsed.is_offer === false && !parsed.parse_failed) {
+    return { inserted: false as const, reason: "llm_not_offer" };
+  }
   const { data: ins, error } = await admin.from("gig_offers").upsert({
     worker_id: profileId,
     source: "gmail",
@@ -307,7 +370,19 @@ export async function ingestOfferCandidate(
     parsed,
   }, { onConflict: "worker_id,source,external_id", ignoreDuplicates: true }).select("id");
   if (error) return { inserted: false as const, reason: error.message };
-  return { inserted: !!ins?.length, id: ins?.[0]?.id ?? null };
+  const newId = ins?.[0]?.id ?? null;
+  if (newId) {
+    // Board completion: tell the worker a new offer landed. dedupe_key
+    // keeps re-scans of the same message from re-notifying.
+    const who = parsed.company ?? c.from;
+    await alertWorker(
+      admin, profileId,
+      "New gig offer",
+      `${who}: ${c.subject}`.slice(0, 300),
+      newId, `offer:new:${newId}`,
+    );
+  }
+  return { inserted: !!ins?.length, id: newId };
 }
 
 export { GMAIL_API };

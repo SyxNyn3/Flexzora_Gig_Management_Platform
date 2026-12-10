@@ -83,6 +83,11 @@ const OffersPage: React.FC = () => {
   const [regenLoading, setRegenLoading] = useState(false);
   const [companyFilter, setCompanyFilter] = useState('all');
   const [yearFilter, setYearFilter] = useState('all');
+  // Single source for the ingest address — must match the Resend inbound
+  // domain (flexzora.pro root; MX → receive.forge.rmta.net). If the
+  // receiving domain ever moves to a subdomain, change it here AND in
+  // email-ingest's tokenFromRecipient docs.
+  const ingestAddress = ingestToken ? `crew-${ingestToken}@flexzora.pro` : null;
 
   // New-rule form
   const [ruleName, setRuleName] = useState('');
@@ -309,11 +314,11 @@ const OffersPage: React.FC = () => {
           </ol>
           <div className="flex items-center gap-2">
             <code className="flex-1 text-xs bg-muted rounded px-3 py-2 truncate">
-              {ingestToken ? `crew-${ingestToken}@flexzora.pro` : '…'}
+              {ingestAddress ?? '…'}
             </code>
             <Button size="sm" variant="outline" onClick={async () => {
-              if (!ingestToken) return;
-              await navigator.clipboard.writeText(`crew-${ingestToken}@flexzora.pro`);
+              if (!ingestAddress) return;
+              await navigator.clipboard.writeText(ingestAddress);
               setTokenCopied(true);
               setTimeout(() => setTokenCopied(false), 2000);
             }} disabled={!ingestToken}>

@@ -3,10 +3,13 @@
 // the vitest suite.
 //
 // Supported: unfolding, VEVENT DTSTART/DTEND (UTC + naive local-as-UTC +
-// all-day DATE), DURATION (PnW PnD PTnHnMnS), STATUS:CANCELLED, RRULE
-// FREQ=DAILY/WEEKLY/MONTHLY with INTERVAL/COUNT/UNTIL (+BYDAY on WEEKLY).
-// TZID params are ignored — naive times are treated as UTC (documented
-// caveat; exact-local-time recurrence needs a tz database).
+// TZID wall-times via Intl + all-day DATE), DURATION (PnW PnD PTnHnMnS),
+// STATUS:CANCELLED, RRULE FREQ=DAILY/WEEKLY/MONTHLY with
+// INTERVAL/COUNT/UNTIL (+BYDAY on WEEKLY). TZID conversion uses the
+// runtime's ICU tz database — no dependency, works in Deno and Node.
+// Caveat: recurring events resolve the zone once at DTSTART; occurrences
+// keep that UTC offset across later DST changes instead of re-resolving
+// the wall time per occurrence (rare enough to accept for busy blocks).
 
 const HORIZON_DAYS = 180;
 const MAX_OCCURRENCES = 500;
@@ -34,6 +37,37 @@ export function parseIcsDate(v: string): Date | null {
   if (!m) return null;
   const [, y, mo, d, h = "0", mi = "0", s = "0"] = m;
   return new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, +s));
+}
+
+/** Zone offset in ms at instant `d`: (wall-clock reading in `tz` as if it
+ *  were UTC) minus `d` itself. Two passes resolve DST boundaries. */
+function tzOffsetMs(d: Date, tz: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz, hour12: false,
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+  }).formatToParts(d);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  const wallAsUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute"), get("second"));
+  return wallAsUtc - d.getTime();
+}
+
+/** Parse an iCal local date-time that carries a TZID param.
+ *  "20260310T090000" + "America/New_York" → the UTC instant of 9am Eastern.
+ *  Falls back to naive-as-UTC on missing/invalid zones (same as before). */
+export function parseIcsDateTz(value: string, tzid: string | undefined | null): Date | null {
+  const naive = parseIcsDate(value);
+  if (!naive || !tzid || !/[T:]/.test(value)) return naive; // DATE values & UTC Z already fine
+  if (value.endsWith("Z")) return naive; // explicit UTC — TZID doesn't apply
+  try {
+    // Interpret the wall time as UTC, then subtract the zone offset —
+    // twice, because the offset itself can differ across a DST edge.
+    let utc = naive.getTime();
+    for (let i = 0; i < 2; i++) utc = naive.getTime() - tzOffsetMs(new Date(utc), tzid);
+    return new Date(utc);
+  } catch {
+    return naive; // unknown TZID → documented naive-as-UTC fallback
+  }
 }
 
 /** ISO-8601 subset: PnW, PnD, PTnHnMnS. */
@@ -127,9 +161,9 @@ export function parseIcs(ics: string, now: Date = new Date()): BusyBlock[] {
     if (line === "BEGIN:VEVENT") { ev = {}; continue; }
     if (line === "END:VEVENT") {
       if (ev && ev.STATUS !== "CANCELLED") {
-        const start = ev.DTSTART ? parseIcsDate(ev.DTSTART) : null;
+        const start = ev.DTSTART ? parseIcsDateTz(ev.DTSTART, ev.DTSTART_TZID) : null;
         if (start) {
-          const explicitEnd = ev.DTEND ? parseIcsDate(ev.DTEND) : null;
+          const explicitEnd = ev.DTEND ? parseIcsDateTz(ev.DTEND, ev.DTEND_TZID) : null;
           const end = explicitEnd ?? (ev.DURATION ? new Date(start.getTime() + parseDuration(ev.DURATION)) : null);
           if (end && end > start) {
             const durationMs = end.getTime() - start.getTime();
@@ -148,9 +182,16 @@ export function parseIcs(ics: string, now: Date = new Date()): BusyBlock[] {
     const sep = line.indexOf(":");
     if (sep < 0) continue;
     const [prop, value] = [line.slice(0, sep), line.slice(sep + 1)];
-    const name = prop.split(";")[0];
+    const segments = prop.split(";");
+    const name = segments[0];
     if (["DTSTART", "DTEND", "DURATION", "RRULE", "SUMMARY", "STATUS"].includes(name)) {
       ev[name] = name === "SUMMARY" ? value.replace(/\\([,;\\])/g, "$1").replace(/\\n/gi, " ") : value;
+      // TZID rides on the property params, not the value — keep it so
+      // wall-times convert from the event's own zone instead of UTC.
+      if (name === "DTSTART" || name === "DTEND") {
+        const tz = segments.slice(1).map((p) => p.split("=")).find(([k]) => k.toUpperCase() === "TZID")?.[1];
+        if (tz) ev[`${name}_TZID`] = decodeURIComponent(tz);
+      }
     }
   }
   return blocks.slice(0, 5000);

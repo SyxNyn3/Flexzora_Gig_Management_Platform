@@ -134,3 +134,10 @@ verify_jwt = false
 # per-worker gmail_ingest_token in the payload is the credential.
 [functions.gmail-ingest]
 verify_jwt = false
+
+# Supabase Auth "Send Email" hook — called by GoTrue with a Standard
+# Webhooks signature (SEND_EMAIL_HOOK_SECRET), not a user JWT. Without
+# this entry a config-driven redeploy would re-enable the gateway JWT
+# check and silently break all auth email.
+[functions.send-email]
+verify_jwt = false

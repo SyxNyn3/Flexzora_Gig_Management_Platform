@@ -100,6 +100,8 @@ interface GoogleConn {
   refresh_token: string | null;
   token_expiry: string | null;
   calendar_id: string;
+  last_sync_at?: string | null;
+  last_sync_error?: string | null;
 }
 
 async function loadConnection(profileId: string): Promise<GoogleConn | null> {
@@ -116,20 +118,139 @@ const pushEvent = (conn: GoogleConn, eventId: string) =>
 const deleteRemoteEvent = (conn: GoogleConn, eventId: string, googleEventId?: string) =>
   deleteGoogleEvent(admin, conn, eventId, clientId, clientSecret, googleEventId);
 
-/** Push every future calendar_events row for a user (initial + manual sync). */
+/** Push every future calendar_events row for a user (initial + manual sync).
+ *  Returns per-event failure reasons so callers can surface partial
+ *  failures instead of a blanket success. */
 async function syncAll(profileId: string) {
   const conn = await loadConnection(profileId);
-  if (!conn) return { synced: 0, skipped: true };
+  if (!conn) return { synced: 0, failed: [] as { id: string; reason: string }[], skipped: true };
   const { data: events } = await admin
     .from("calendar_events").select("id")
     .eq("user_id", profileId).gte("start_time", new Date().toISOString())
     .order("start_time").limit(500);
   let synced = 0;
+  const failed: { id: string; reason: string }[] = [];
   for (const e of events ?? []) {
     const r = await pushEvent(conn, e.id);
     if (r.ok) synced++;
+    else {
+      failed.push({ id: e.id, reason: r.reason ?? "unknown" });
+      console.error(`google sync failed for event ${e.id}:`, r.reason);
+    }
   }
-  return { synced, skipped: false };
+  return { synced, failed, skipped: false };
+}
+
+/** Pull Google Calendar events into calendar_events AND mirror them into
+ *  `availability` busy blocks (tagged to a synthetic calendar_imports row)
+ *  so the matcher counts Google busy time as hard conflicts — same
+ *  mechanism iCal feed imports use. Returns {error} instead of throwing
+ *  so cron callers can record the reason. */
+async function pullEvents(profileId: string) {
+  const conn = await loadConnection(profileId);
+  if (!conn) return { error: "Not connected" as const };
+  const token = await validToken(conn);
+  if (!token) return { error: "Google token expired — reconnect" as const };
+
+  const timeMin = new Date().toISOString();
+  const timeMax = new Date(Date.now() + 90 * 86400000).toISOString();
+  const listRes = await fetch(
+    `${CAL_API}/calendars/${encodeURIComponent(conn.calendar_id)}/events?timeMin=${timeMin}&timeMax=${timeMax}&singleEvents=true&maxResults=250`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!listRes.ok) return { error: `Google ${listRes.status}` as const, status: 502 };
+  const list = await listRes.json();
+
+  // Existing imports keyed by google event id → update path.
+  const { data: existing } = await admin
+    .from("calendar_events").select("id, metadata")
+    .eq("user_id", profileId)
+    .filter("metadata->>source", "eq", "google");
+  const byGoogleId = new Map<string, string>();
+  for (const row of existing ?? []) {
+    const gid = (row.metadata as Record<string, unknown>)?.google_event_id;
+    if (typeof gid === "string") byGoogleId.set(gid, row.id);
+  }
+
+  let imported = 0, updated = 0, skipped = 0;
+  const busy: { start: string; end: string; summary: string }[] = [];
+  for (const ge of list.items ?? []) {
+    if (ge.extendedProperties?.private?.flexzora_event_id) { skipped++; continue; }
+    if (ge.status === "cancelled") { skipped++; continue; }
+
+    const start = ge.start?.dateTime ?? (ge.start?.date ? `${ge.start.date}T00:00:00Z` : null);
+    if (!start) { skipped++; continue; }
+    const end = ge.end?.dateTime ?? (ge.end?.date ? `${ge.end.date}T00:00:00Z` : null);
+    const allDay = !!ge.start?.date && !ge.start?.dateTime;
+    // transparency=transparent means "free" in Google — don't block.
+    if (end && end > start && ge.transparency !== "transparent") {
+      busy.push({ start, end, summary: (ge.summary || "Busy (Google)").slice(0, 200) });
+    }
+    const title = ge.summary || "(no title)";
+    const description = ge.description ?? "";
+    const row = {
+      user_id: profileId,
+      title: `📅 ${title}`,
+      description,
+      event_type: "note" as const,
+      start_time: start,
+      end_time: end,
+      all_day: allDay,
+      color: "#8B5CF6",
+      metadata: {
+        source: "google",
+        google_event_id: ge.id,
+        html_link: ge.htmlLink ?? null,
+      },
+    };
+
+    const existingId = byGoogleId.get(ge.id);
+    if (existingId) {
+      const { error } = await admin.from("calendar_events")
+        .update({ title: row.title, description: row.description, start_time: row.start_time, end_time: row.end_time, all_day: row.all_day })
+        .eq("id", existingId);
+      if (!error) updated++;
+    } else {
+      const { error } = await admin.from("calendar_events").insert(row);
+      if (!error) imported++;
+    }
+  }
+
+  // ── Google busy → availability ──
+  // Mirror the pulled events into `availability` blocks tagged to a
+  // synthetic calendar_imports row (feed_url google://<calendar_id>),
+  // so worker_conflicts / worker_travel_conflicts treat them as hard
+  // conflicts — identical mechanism to iCal feed imports. The whole set
+  // is replaced each pull so deleted Google events unblock.
+  const feed = `google://${conn.calendar_id}`;
+  let { data: gimp } = await admin.from("calendar_imports")
+    .select("id").eq("worker_id", profileId).eq("feed_url", feed).maybeSingle();
+  if (!gimp) {
+    const { data: created } = await admin.from("calendar_imports")
+      .insert({ worker_id: profileId, name: "Google Calendar", feed_url: feed })
+      .select("id").single();
+    gimp = created;
+  }
+  if (gimp) {
+    await admin.from("availability").delete().eq("import_id", gimp.id);
+    const rows = busy.map((b) => ({
+      worker_id: profileId,
+      start_time: b.start,
+      end_time: b.end,
+      is_available: false,
+      notes: b.summary,
+      import_id: gimp.id,
+    }));
+    for (let i = 0; i < rows.length; i += 100) {
+      const { error: avErr } = await admin.from("availability").insert(rows.slice(i, i + 100));
+      if (avErr) console.error(`pull availability insert failed for ${profileId}:`, avErr.message);
+    }
+    await admin.from("calendar_imports")
+      .update({ synced_at: new Date().toISOString(), block_count: rows.length, last_error: null })
+      .eq("id", gimp.id);
+  }
+
+  return { imported, updated, skipped, busy_blocks: busy.length };
 }
 
 serve(async (req) => {
@@ -212,6 +333,37 @@ serve(async (req) => {
       return json({ ok: true });
     }
 
+    // ── Cron sweep: push upcoming events for every connected user ──
+    // Called by pg_cron → google_sync_all_users() with X-Push-Secret.
+    // Writes health columns back so the Integrations card can show
+    // when each connection last synced and whether it failed.
+    if (action === "sync-all") {
+      const secret = req.headers.get("X-Push-Secret") || "";
+      if (!pushSecret || secret !== pushSecret) return json({ error: "Forbidden" }, 403);
+      const { data: conns } = await admin.from("google_connections").select("user_id");
+      const results: { user_id: string; synced: number; failed: number; pulled?: number }[] = [];
+      for (const c of conns ?? []) {
+        // Pull first so busy→availability and imported events stay fresh
+        // on the same cadence as the push; a pull failure is recorded in
+        // last_sync_error alongside push failures.
+        const p = await pullEvents(c.user_id);
+        const r = await syncAll(c.user_id);
+        const reasons: string[] = [];
+        if ("error" in p && p.error) reasons.push(`pull: ${p.error}`);
+        const failedCount = r.failed?.length ?? 0;
+        if (failedCount) reasons.push(`${failedCount} push(es) failed`);
+        await admin.from("google_connections").update({
+          last_sync_at: new Date().toISOString(),
+          last_sync_error: reasons.length ? reasons.join("; ") : null,
+        }).eq("user_id", c.user_id);
+        results.push({
+          user_id: c.user_id, synced: r.synced, failed: failedCount,
+          pulled: "error" in p ? undefined : p.imported + p.updated,
+        });
+      }
+      return json({ users: results.length, results });
+    }
+
     // Everything below requires a signed-in caller.
     const profileId = await callerProfile(req);
     if (!profileId) return json({ error: "Unauthorized" }, 401);
@@ -239,7 +391,12 @@ serve(async (req) => {
 
     if (action === "status") {
       const conn = await loadConnection(profileId);
-      return json({ connected: !!conn, google_email: conn?.google_email ?? null });
+      return json({
+        connected: !!conn,
+        google_email: conn?.google_email ?? null,
+        last_sync_at: conn?.last_sync_at ?? null,
+        last_sync_error: conn?.last_sync_error ?? null,
+      });
     }
 
     if (action === "disconnect") {
@@ -256,75 +413,14 @@ serve(async (req) => {
       return json(await syncAll(profileId));
     }
 
-    // ── Pull: import Google Calendar events into calendar_events ──
-    // Events Flexzora pushed carry extendedProperties.private.flexzora_event_id
-    // — skip those or they'd echo back as duplicates. Imported rows get
-    // metadata.google_event_id so re-pulls update instead of duplicating.
+    // ── Pull: import Google Calendar events into calendar_events +
+    // availability busy blocks (see pullEvents). Events Flexzora pushed
+    // carry extendedProperties.private.flexzora_event_id — skipped so
+    // they don't echo back as duplicates.
     if (action === "pull") {
-      const conn = await loadConnection(profileId);
-      if (!conn) return json({ error: "Not connected" }, 400);
-      const token = await validToken(conn);
-      if (!token) return json({ error: "Google token expired — reconnect" }, 400);
-
-      const timeMin = new Date().toISOString();
-      const timeMax = new Date(Date.now() + 90 * 86400000).toISOString();
-      const listRes = await fetch(
-        `${CAL_API}/calendars/${encodeURIComponent(conn.calendar_id)}/events?timeMin=${timeMin}&timeMax=${timeMax}&singleEvents=true&maxResults=250`,
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-      if (!listRes.ok) return json({ error: `Google ${listRes.status}` }, 502);
-      const list = await listRes.json();
-
-      // Existing imports keyed by google event id → update path.
-      const { data: existing } = await admin
-        .from("calendar_events").select("id, metadata")
-        .eq("user_id", profileId)
-        .filter("metadata->>source", "eq", "google");
-      const byGoogleId = new Map<string, string>();
-      for (const row of existing ?? []) {
-        const gid = (row.metadata as Record<string, unknown>)?.google_event_id;
-        if (typeof gid === "string") byGoogleId.set(gid, row.id);
-      }
-
-      let imported = 0, updated = 0, skipped = 0;
-      for (const ge of list.items ?? []) {
-        if (ge.extendedProperties?.private?.flexzora_event_id) { skipped++; continue; }
-        if (ge.status === "cancelled") { skipped++; continue; }
-
-        const start = ge.start?.dateTime ?? (ge.start?.date ? `${ge.start.date}T00:00:00Z` : null);
-        if (!start) { skipped++; continue; }
-        const end = ge.end?.dateTime ?? (ge.end?.date ? `${ge.end.date}T00:00:00Z` : null);
-        const allDay = !!ge.start?.date && !ge.start?.dateTime;
-        const title = ge.summary || "(no title)";
-        const description = ge.description ?? "";
-        const row = {
-          user_id: profileId,
-          title: `📅 ${title}`,
-          description,
-          event_type: "note" as const,
-          start_time: start,
-          end_time: end,
-          all_day: allDay,
-          color: "#8B5CF6",
-          metadata: {
-            source: "google",
-            google_event_id: ge.id,
-            html_link: ge.htmlLink ?? null,
-          },
-        };
-
-        const existingId = byGoogleId.get(ge.id);
-        if (existingId) {
-          const { error } = await admin.from("calendar_events")
-            .update({ title: row.title, description: row.description, start_time: row.start_time, end_time: row.end_time, all_day: row.all_day })
-            .eq("id", existingId);
-          if (!error) updated++;
-        } else {
-          const { error } = await admin.from("calendar_events").insert(row);
-          if (!error) imported++;
-        }
-      }
-      return json({ imported, updated, skipped });
+      const r = await pullEvents(profileId);
+      if ("error" in r) return json({ error: r.error }, ("status" in r ? r.status : 400) as number);
+      return json(r);
     }
 
     // ── Offers: list the worker's ingested gig offers ──
@@ -348,18 +444,16 @@ serve(async (req) => {
       if (!offer) return json({ error: "not found" }, 404);
 
       const parsed = (offer.parsed ?? {}) as Record<string, unknown>;
-      const patch: Record<string, unknown> = {
-        status: decision, updated_at: new Date().toISOString(),
-      };
-      if (decision === "countered" && counter_rate) patch.parsed = { ...parsed, counter_rate };
 
       // Accepting logs the call to the worker's calendar immediately —
       // same table the Google push trigger watches, so it lands on their
-      // Google Calendar too when connected.
+      // Google Calendar too when connected. A successful calendar write
+      // promotes the offer to 'converted' (on the board, not just decided).
+      let eventWritten = false;
       if (decision === "accepted" && parsed.call_date) {
         const start = String(parsed.call_date);
         const end = parsed.end_date ? String(parsed.end_date) : start;
-        await admin.from("calendar_events").insert({
+        const { error: calErr } = await admin.from("calendar_events").insert({
           user_id: profileId,
           title: `🎪 ${parsed.role ?? "Gig"} — ${parsed.company ?? offer.sender ?? "offer"}`,
           description: `Auto-logged from offer: ${offer.subject ?? ""}\n${parsed.location ?? ""}`,
@@ -370,9 +464,21 @@ serve(async (req) => {
           color: "#10B981",
           metadata: { source: "offer", offer_id: offer.id, gig_id: offer.gig_id ?? null },
         });
+        if (calErr) console.error(`offer-action calendar insert failed for ${offer_id}:`, calErr.message);
+        else eventWritten = true;
       }
-      await admin.from("gig_offers").update(patch).eq("id", offer_id);
-      return json({ ok: true });
+
+      const finalStatus = decision === "accepted" && eventWritten ? "converted" : decision;
+      const patch: Record<string, unknown> = {
+        status: finalStatus, updated_at: new Date().toISOString(),
+      };
+      if (decision === "countered" && counter_rate) patch.parsed = { ...parsed, counter_rate };
+      const { error: updErr } = await admin.from("gig_offers").update(patch).eq("id", offer_id);
+      if (updErr) {
+        console.error(`offer-action status update failed for ${offer_id}:`, updErr.message);
+        return json({ error: "Could not update offer" }, 500);
+      }
+      return json({ ok: true, status: finalStatus });
     }
 
     // ── Gmail sync: pull recent inbox messages, filter for offers, parse,

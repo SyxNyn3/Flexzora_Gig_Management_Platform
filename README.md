@@ -51,7 +51,7 @@ timesheets, expenses, deal memos, and payouts.
               ┌───────────────────────────────────────────────────┐
               │                SUPABASE PROJECT                   │
               │ ┌─────────────────┐   ┌─────────────────────────┐ │
-              │ │ Postgres + RLS  │   │   Edge Functions (24)   │ │
+              │ │ Postgres + RLS  │   │   Edge Functions (28)   │ │
               │ │ 126 migrations  │   │ stripe-webhook · payout │ │
               │ │ 48 pgTAP tests  │   │ push · ical · mail      │ │
               │ └────────┬────────┘   └──────┬─────────┬────────┘ │
@@ -152,7 +152,7 @@ suite covering signup → waitlist claim → company setup → shift →
 application → deal memo → marketplace checkout. Still pre-1.0: surfaces
 are being iterated, third-party integrations (Google Calendar/Gmail via
 One Connect) are in progress, and some features ship behind flags. See
-`ROADMAP.md` for what's next and `TEST_PLAN.md`
+`ROADMAP.md` for what's next and `docs/TEST_PLAN.md`
 for the verification approach.
 
 ## Contributing & security

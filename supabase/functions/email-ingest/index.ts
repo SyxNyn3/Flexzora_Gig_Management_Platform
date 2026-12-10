@@ -111,10 +111,10 @@ serve(async (req) => {
         subject = mail.subject ?? subject;
         // Plain-text body preferred; fall back to a tag-stripped html slice.
         const text = mail.text ?? (mail.html ? String(mail.html).replace(/<[^>]+>/g, " ") : "");
-        snippet = text.slice(0, 2000);
+        snippet = text.slice(0, 4000);
       }
     }
-    if (!snippet) snippet = String(data.text ?? data.preview ?? "").slice(0, 2000);
+    if (!snippet) snippet = String(data.text ?? data.preview ?? "").slice(0, 4000);
 
     // Gmail forwarding-confirmation mails: Gmail makes the worker prove
     // ownership of the ingest address by clicking a link Google emails

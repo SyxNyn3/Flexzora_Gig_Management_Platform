@@ -32,3 +32,4 @@ twilio_2FA_recovery_code.txt
 
 .vercel
 .env*
+!.env.example

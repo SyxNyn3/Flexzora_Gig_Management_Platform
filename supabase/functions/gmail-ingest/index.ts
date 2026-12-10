@@ -78,7 +78,7 @@ serve(async (req) => {
       const id = String(m.id ?? "").slice(0, 200);
       const from = String(m.from ?? "").slice(0, 500);
       const subject = String(m.subject ?? "").slice(0, 500);
-      const snippet = String(m.snippet ?? "").slice(0, 2000);
+      const snippet = String(m.snippet ?? "").slice(0, 4000);
       if (!id || !from) continue;
       const r = await ingestOfferCandidate(admin, profile.id, { id, from, subject, snippet });
       if (r.inserted && r.id) { inserted++; newIds.push(r.id); }
