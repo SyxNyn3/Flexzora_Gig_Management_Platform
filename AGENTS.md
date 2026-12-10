@@ -24,8 +24,10 @@ RLS + PostgREST RPCs + Deno edge functions. Deploys to GitHub Pages via
 - **`docs/agent-knowledge/`** — the security lessons ledger. Add an
   entry when a new vulnerability class is found or fixed; the entries
   are source material for generated agent instruction files.
-- **`docs/LAUNCH_CHECKLIST.md`** — the readiness ledger. Update it when
-  verified/blocked status changes.
+- **`docs/LAUNCH_CHECKLIST.md`** — the readiness ledger, now maintained in
+  the private `SyxNyn3/flexzora-ops` repo (internal ops docs were moved
+  out of this public repo). Update it there when verified/blocked status
+  changes.
 
 ## Access notes
 

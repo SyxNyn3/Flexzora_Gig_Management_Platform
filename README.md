@@ -152,7 +152,7 @@ suite covering signup → waitlist claim → company setup → shift →
 application → deal memo → marketplace checkout. Still pre-1.0: surfaces
 are being iterated, third-party integrations (Google Calendar/Gmail via
 One Connect) are in progress, and some features ship behind flags. See
-`ROADMAP.md` and `docs/BACKLOG.md` for what's next and `TEST_PLAN.md`
+`ROADMAP.md` for what's next and `TEST_PLAN.md`
 for the verification approach.
 
 ## Contributing & security
