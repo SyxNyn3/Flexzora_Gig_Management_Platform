@@ -52,7 +52,7 @@ timesheets, expenses, deal memos, and payouts.
               │                SUPABASE PROJECT                   │
               │ ┌─────────────────┐   ┌─────────────────────────┐ │
               │ │ Postgres + RLS  │   │   Edge Functions (28)   │ │
-              │ │ 126 migrations  │   │ stripe-webhook · payout │ │
+              │ │ 129 migrations  │   │ stripe-webhook · payout │ │
               │ │ 48 pgTAP tests  │   │ push · ical · mail      │ │
               │ └────────┬────────┘   └──────┬─────────┬────────┘ │
               └──────────┼───────────────────┼─────────┼──────────┘
@@ -84,7 +84,7 @@ Notable backend decisions:
   are impossible by design.
 - **Anonymous surface is whitelisted** — four public RPCs and
   `verify_jwt=false` functions, each with abuse guards.
-- **Additive migrations only** — 126 ordered migrations mirror every
+- **Additive migrations only** — 129 ordered migrations mirror every
   remote-applied change; nothing destructive without approval.
 
 ## Repo layout
@@ -98,7 +98,7 @@ src/components/      Feature modules (calendar, finances, integrations,
                      landing, dashboard) built on shadcn/ui primitives
 src/lib/             Domain modules: marketplace, dealMemos,
                      workerInvoices, payments, push, broadcast, copilot
-supabase/migrations/ Ordered schema history (126 migrations)
+supabase/migrations/ Ordered schema history (129 migrations)
 supabase/functions/  Edge functions — payments, push, ical, mail,
 supabase/tests/      pgTAP database regression suite (48 files)
 docs/                Launch checklist, backlog, agent-knowledge ledger,
