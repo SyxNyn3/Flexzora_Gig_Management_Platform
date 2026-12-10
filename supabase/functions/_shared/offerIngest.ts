@@ -219,7 +219,7 @@ export async function applyOfferRules(
     if (!rule) continue;
 
     const parsed = (offer.parsed ?? {}) as Record<string, unknown>;
-    let status = String(rule.action);
+    const status = String(rule.action);
 
     // Conflict gate: does the parsed call window overlap a real calendar event?
     if (rule.require_no_conflict && parsed.call_date) {
