@@ -64,6 +64,7 @@ const MyListingsPage = lazy(() => import('@/pages/market/MyListingsPage'));
 const MarketOrdersPage = lazy(() => import('@/pages/market/MarketOrdersPage'));
 const TaxPlaybookPage = lazy(() => import('@/pages/worker/TaxPlaybookPage'));
 const OffersPage = lazy(() => import('@/pages/worker/OffersPage'));
+const ForwardingSetup = lazy(() => import('@/components/offers/ForwardingSetup'));
 const PublicProfilePage = lazy(() => import('@/pages/PublicProfilePage'));
 const WaitlistAdminPage = lazy(() => import('@/pages/admin/WaitlistAdminPage'));
 const ResetPasswordPage = lazy(() => import('@/components/auth/ResetPasswordPage'));
@@ -648,6 +649,18 @@ const AppRoutes: React.FC = () => {
             <ProtectedRoute><RoleRoute role="worker">
               <Layout>
                 <OffersPage />
+              </Layout>
+            </RoleRoute></ProtectedRoute>
+          }
+        />
+        {/* EO-1 guided forwarding setup — additive route, deep-link target
+            for the checklist step, forwarding card, and steps email. */}
+        <Route
+          path="/offers/setup"
+          element={
+            <ProtectedRoute><RoleRoute role="worker">
+              <Layout>
+                <ForwardingSetup />
               </Layout>
             </RoleRoute></ProtectedRoute>
           }

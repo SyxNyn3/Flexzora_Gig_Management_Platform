@@ -123,7 +123,7 @@ export default function SetupChecklist() {
           },
           {
             label: 'Forward your gig email',
-            to: '/offers',
+            to: '/offers/setup',
             done: (offers ?? 0) > 0,
             hint: 'Forward offer emails to your private Flexzora address — calls land here automatically.',
           },

@@ -160,7 +160,7 @@ const StaffPage: React.FC = () => {
               </TableHeader>
               <TableBody>
                 {members.map((m) => (
-                  <TableRow key={m.id} className={`group ${m.is_active ? '' : 'opacity-50`}`}>
+                  <TableRow key={m.id} className={`group ${m.is_active ? '' : 'opacity-50'}`}>
                     <TableCell className="font-medium sticky left-0 z-10 bg-card group-hover:bg-muted/50">{m.full_name}</TableCell>
                     <TableCell>{m.title ?? '—'}</TableCell>
                     <TableCell>{m.department ?? '—'}</TableCell>

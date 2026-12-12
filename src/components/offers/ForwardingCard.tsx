@@ -5,6 +5,8 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { Link2, Copy, CheckCheck, Loader2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { FILTER_QUERY, ingestAddressFor } from '@/lib/forwarding';
 
 /**
  * Email-forwarding setup card — the no-OAuth ingest path. gmail.readonly is
@@ -32,7 +34,7 @@ const ForwardingCard: React.FC<{ className?: string }> = ({ className }) => {
   // would route ALL @flexzora.pro mail into Resend and block real email
   // hosting later. tokenFromRecipient only needs the uuid, so the
   // function needs no change if this ever moves again.
-  const ingestAddress = ingestToken ? `crew-${ingestToken}@inbound.flexzora.pro` : null;
+  const ingestAddress = ingestToken ? ingestAddressFor(ingestToken) : null;
 
   useEffect(() => {
     if (!profile?.id) return;
@@ -74,7 +76,7 @@ const ForwardingCard: React.FC<{ className?: string }> = ({ className }) => {
         <ol className="text-sm text-muted-foreground space-y-1.5 list-decimal list-inside">
           <li>Set up forwarding in your mail provider — example in Gmail: <span className="text-foreground">Settings → See all settings → Forwarding and POP/IMAP</span> → Add forwarding address</li>
           <li>Enter your private address below — your provider emails it a confirmation, which Flexzora confirms automatically</li>
-          <li>Create a filter for offer mail (e.g. <code className="text-xs bg-muted px-1 rounded">subject:(gig OR call OR crew) OR from:(staging OR productions)</code>) → choose <span className="text-foreground">Forward it to</span> your address</li>
+          <li>Create a filter for offer mail (e.g. <code className="text-xs bg-muted px-1 rounded">{FILTER_QUERY}</code>) → choose <span className="text-foreground">Forward it to</span> your address</li>
         </ol>
         <div className="flex items-center gap-2">
           <code className="flex-1 text-xs bg-muted rounded px-3 py-2 truncate">
@@ -92,10 +94,15 @@ const ForwardingCard: React.FC<{ className?: string }> = ({ className }) => {
             {regenLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Regenerate'}
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Only emails matching your filter are forwarded — the rest of your inbox never leaves your mail provider.
-          Prefer a script instead? <a href="/gmail-bridge.gs" download className="text-primary hover:underline">Download the Apps Script bridge</a> as a fallback.
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button asChild size="sm" variant="secondary" className="min-h-[44px] sm:min-h-0">
+            <Link to="/offers/setup">Step-by-step setup</Link>
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            Only emails matching your filter are forwarded — the rest of your inbox never leaves your mail provider.
+            Prefer a script instead? <a href="/gmail-bridge.gs" download className="text-primary hover:underline">Download the Apps Script bridge</a> as a fallback.
+          </p>
+        </div>
       </CardContent>
     </Card>
   );
