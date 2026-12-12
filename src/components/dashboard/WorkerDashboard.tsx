@@ -5,7 +5,9 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/contexts/AuthContext';
 import SetupChecklist from '@/components/onboarding/SetupChecklist';
+import ForwardingCard from '@/components/offers/ForwardingCard';
 import CompanyAccessCard from '@/components/dashboard/CompanyAccessCard';
+import { supabase } from '@/lib/supabase';
 import { useGigs, useApplications, usePayments, useExpenses, useRealtimeNotifications, useNotifications } from '@/hooks/useSupabaseQuery';
 import ReviewStars from '@/components/reviews/ReviewStars';
 import {
@@ -41,6 +43,19 @@ const WorkerDashboard: React.FC = () => {
   useExpenses({ workerId: profile?.id });
   const { data: notifications } = useNotifications(profile?.id);
   const unreadNotifications = (notifications || []).filter((n) => !n.read).length;
+
+  // UX-4: forwarding card on Today until the worker's first gig_offers row
+  // exists, then never again — head-count signal, same discipline as the
+  // checklist. null while loading keeps the card hidden until we know.
+  const [hasOffers, setHasOffers] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!profile?.id) return;
+    let cancelled = false;
+    supabase.from('gig_offers').select('id', { count: 'exact', head: true })
+      .eq('worker_id', profile.id)
+      .then(({ count }) => { if (!cancelled) setHasOffers((count ?? 0) > 0); });
+    return () => { cancelled = true; };
+  }, [profile?.id]);
   
   // Set up real-time notifications
   useRealtimeNotifications(profile?.id, (notification) => {
@@ -170,6 +185,8 @@ const WorkerDashboard: React.FC = () => {
         <div className="mb-8">
           <SetupChecklist />
         </div>
+        {/* UX-4: forwarding setup until the first offer lands */}
+        {hasOffers === false && <div className="mb-8"><ForwardingCard /></div>}
         {/* Quick Stats — neutral cards, colored text labels. */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <Card>

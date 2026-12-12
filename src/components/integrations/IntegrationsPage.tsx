@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { ConnectButton } from './ConnectButton';
 import GoogleConnectCard from './GoogleConnectCard';
+import ForwardingCard from '@/components/offers/ForwardingCard';
 
 /**
  * Integrations surface backed by One Connect (WithOne). The Connect app's
@@ -125,6 +126,12 @@ const IntegrationsPage: React.FC = () => {
           connect your apps to take it with you.
         </p>
       </div>
+
+      {/* UX-4: email forwarding is the primary offer-ingest path — the
+          shared card renders here so workers can set it up from any
+          surface, not just the Calls page. */}
+      <h2 className="text-lg font-semibold mb-3">Email forwarding</h2>
+      <ForwardingCard className="mb-8 border-amber-400/30" />
 
       <Card className="mb-6 border-primary/30">
         <CardHeader>

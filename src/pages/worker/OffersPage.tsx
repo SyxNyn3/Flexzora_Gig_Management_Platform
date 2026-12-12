@@ -9,11 +9,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import WorkRecordClock from '@/components/work/WorkRecordClock';
+import ForwardingCard from '@/components/offers/ForwardingCard';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {
-  Mail, Check, X, ArrowLeftRight, Loader2, Zap, Trash2, Plus,
-  Link2, Copy, CheckCheck,
+  Mail, Check, X, ArrowLeftRight, Zap, Trash2, Plus,
 } from 'lucide-react';
 
 /**
@@ -78,19 +78,8 @@ const OffersPage: React.FC = () => {
 
   const [acting, setActing] = useState<string | null>(null);
   const [showRuleDialog, setShowRuleDialog] = useState(false);
-  // Gmail bridge: per-worker ingest token + inbox filters
-  const [ingestToken, setIngestToken] = useState<string | null>(null);
-  const [tokenCopied, setTokenCopied] = useState(false);
-  const [regenLoading, setRegenLoading] = useState(false);
   const [companyFilter, setCompanyFilter] = useState('all');
   const [yearFilter, setYearFilter] = useState('all');
-  // Single source for the ingest address — must match the Resend inbound
-  // domain (inbound.flexzora.pro; MX on the `inbound` host →
-  // receive.forge.rmta.net). Deliberately a subdomain: an MX on the root
-  // would route ALL @flexzora.pro mail into Resend and block real email
-  // hosting later. tokenFromRecipient only needs the uuid, so the
-  // function needs no change if this ever moves again.
-  const ingestAddress = ingestToken ? `crew-${ingestToken}@inbound.flexzora.pro` : null;
 
   // New-rule form
   const [ruleName, setRuleName] = useState('');
@@ -110,16 +99,14 @@ const OffersPage: React.FC = () => {
 
   const load = useCallback(async () => {
     if (!profile?.id) return;
-    const [o, r, p] = await Promise.all([
+    const [o, r] = await Promise.all([
       supabase.from('gig_offers').select('*').eq('worker_id', profile.id)
         .order('created_at', { ascending: false }).limit(100),
       supabase.from('offer_rules').select('*').eq('worker_id', profile.id)
         .order('created_at', { ascending: false }),
-      supabase.from('profiles').select('gmail_ingest_token').eq('id', profile.id).single(),
     ]);
     setOffers((o.data ?? []) as GigOffer[]);
     setRules((r.data ?? []) as OfferRule[]);
-    setIngestToken((p.data as { gmail_ingest_token?: string } | null)?.gmail_ingest_token ?? null);
     setLoading(false);
   }, [profile?.id]);
 
@@ -188,21 +175,6 @@ const OffersPage: React.FC = () => {
     load();
   };
 
-  const regenerateToken = async () => {
-    if (!profile?.id) return;
-    setRegenLoading(true);
-    const { data, error } = await supabase
-      .from('profiles')
-      .update({ gmail_ingest_token: crypto.randomUUID() })
-      .eq('id', profile.id)
-      .select('gmail_ingest_token')
-      .single();
-    setRegenLoading(false);
-    if (error) { toast.error('Could not regenerate token'); return; }
-    setIngestToken((data as { gmail_ingest_token?: string })?.gmail_ingest_token ?? null);
-    toast.success('Token regenerated — update the script if it was already installed');
-  };
-
   // Filter dimensions derived from whatever offers exist — company comes
   // from the LLM parse (falling back to sender), year from the parsed
   // call date (falling back to when the offer landed).
@@ -228,7 +200,7 @@ const OffersPage: React.FC = () => {
             <Mail className="h-7 w-7" /> Call offers
           </h1>
           <p className="text-muted-foreground mt-2">
-            Gig offers from production companies, pulled from your Gmail and parsed automatically.
+            Gig offers from production companies — forward them to your private address and they land here parsed and ready to answer.
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -261,16 +233,19 @@ const OffersPage: React.FC = () => {
       {loading ? (
         <div className="space-y-3">{[1, 2, 3].map((i) => <div key={i} className="h-24 bg-muted animate-pulse rounded-lg" />)}</div>
       ) : pending.length === 0 ? (
-        <Card>
-          <CardContent className="text-center py-12">
-            <Mail className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-            <p className="font-medium">No pending offers</p>
-            <p className="text-sm text-muted-foreground mt-1">
-              Set up the Gmail bridge below (5 min, runs inside your own inbox),
-              then offers from production companies show up here parsed and ready to answer.
-            </p>
-          </CardContent>
-        </Card>
+        <>
+          <Card>
+            <CardContent className="text-center py-12">
+              <Mail className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+              <p className="font-medium">No pending offers</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Forward any gig-offer email to your private Flexzora address —
+                offers show up here parsed and ready to answer.
+              </p>
+            </CardContent>
+          </Card>
+          <ForwardingCard className="mt-6 border-amber-400/30" />
+        </>
       ) : (
         <div className="space-y-3">
           {pending.map((o) => {
@@ -328,48 +303,11 @@ const OffersPage: React.FC = () => {
         </div>
       )}
 
-      {/* Email forwarding — the no-OAuth ingest path. gmail.readonly is a
-          restricted Google scope blocked until verification, so instead of
-          Flexzora reading Gmail via API, the worker's own Gmail filter
-          forwards only offer-looking mail to their private ingest address.
-          ~3 minutes in Gmail settings, no code, no consent screen. Token
-          is per-worker, revocable, and embedded in the address itself. */}
-      <Card className="mt-8 border-amber-400/30">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Link2 className="h-5 w-5 text-amber-400" /> Forward offers to Flexzora</CardTitle>
-          <CardDescription>
-            Have Gmail send only gig-offer emails to your private Flexzora address —
-            no passwords, no app passwords, no Google permissions needed.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <ol className="text-sm text-muted-foreground space-y-1.5 list-decimal list-inside">
-            <li>In Gmail: <span className="text-foreground">Settings → See all settings → Forwarding and POP/IMAP</span> → Add forwarding address</li>
-            <li>Enter your private address below — Gmail emails it a confirmation, which Flexzora confirms automatically</li>
-            <li>Create a filter for offer mail (e.g. <code className="text-xs bg-muted px-1 rounded">subject:(gig OR call OR crew) OR from:(staging OR productions)</code>) → choose <span className="text-foreground">Forward it to</span> your address</li>
-          </ol>
-          <div className="flex items-center gap-2">
-            <code className="flex-1 text-xs bg-muted rounded px-3 py-2 truncate">
-              {ingestAddress ?? '…'}
-            </code>
-            <Button size="sm" variant="outline" onClick={async () => {
-              if (!ingestAddress) return;
-              await navigator.clipboard.writeText(ingestAddress);
-              setTokenCopied(true);
-              setTimeout(() => setTokenCopied(false), 2000);
-            }} disabled={!ingestToken}>
-              {tokenCopied ? <CheckCheck className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={regenerateToken} disabled={regenLoading}>
-              {regenLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Regenerate'}
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Only emails matching your filter are forwarded — the rest of your inbox never leaves Gmail.
-            Prefer a script instead? <a href="/gmail-bridge.gs" download className="text-amber-400 hover:underline">Download the Apps Script bridge</a> as a fallback.
-          </p>
-        </CardContent>
-      </Card>
+      {/* Email forwarding card — shared component (also on Today until the
+          first offer, the empty state above, and Integrations). Sits below
+          the offer list when offers exist; the empty-state branch renders
+          it directly under the empty card instead. */}
+      {!loading && pending.length > 0 && <ForwardingCard className="mt-8" />}
 
       {/* Auto-rules */}
       <Card className="mt-8">
@@ -419,7 +357,7 @@ const OffersPage: React.FC = () => {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>New auto-rule</DialogTitle>
-            <DialogDescription>Matching offers are handled automatically the next time Gmail syncs.</DialogDescription>
+            <DialogDescription>Matching offers are handled automatically the next time new offers arrive.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div>
