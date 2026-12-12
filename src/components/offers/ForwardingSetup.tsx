@@ -9,7 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 
 import {
   ArrowLeft, ArrowRight, CheckCheck, Copy, Download, ExternalLink,
-  ImageOff, Loader2, Mail, MonitorSmartphone, PartyPopper,
+  Loader2, Mail, MonitorSmartphone, PartyPopper,
 } from 'lucide-react';
 import {
   FILTER_QUERY, PROVIDER_LABELS, detectProvider, ingestAddressFor,
@@ -60,23 +60,16 @@ const DeepLink: React.FC<{ href: string; children: React.ReactNode }> = ({ href,
 );
 
 /**
- * Screenshot slot. Final captures need a dedicated test inbox + Sixnyn's
- * approval; until then these are clearly-labeled placeholders with the
- * correct aspect ratio and a caption describing the intended shot. The
- * stepper is fully usable with placeholders — alt text carries the
- * instruction for screen readers and image-failed cases.
+ * Screenshot slot. Renders the real capture inside a fixed-ratio frame
+ * (object-cover crops wide desktop shots to the card). Alt text carries
+ * the instruction for screen readers and image-failed cases.
  */
-const Shot: React.FC<{ src: string; alt: string; caption: string }> = ({ alt, caption }) => (
-  <figure className="rounded-lg border border-dashed border-border bg-muted/40 p-2">
-    <div className="flex aspect-[16/10] items-center justify-center rounded bg-muted/60 text-center text-xs text-muted-foreground px-4">
-      <span>
-        <ImageOff className="mx-auto mb-1 h-5 w-5" />
-        Screenshot: {caption}
-        <span className="block mt-1 text-[10px] uppercase tracking-wide">placeholder — final pending approval</span>
-      </span>
+const Shot: React.FC<{ src: string; alt: string; caption: string }> = ({ src, alt, caption }) => (
+  <figure className="rounded-lg border border-border bg-muted/40 p-2">
+    <div className="aspect-[16/10] overflow-hidden rounded bg-muted/60">
+      <img src={src} alt={alt} loading="lazy" className="h-full w-full object-cover object-top" />
     </div>
-    {/* Real asset slot: swap the placeholder div for <img src={src} alt={alt} className="w-full rounded" /> when approved */}
-    <figcaption className="mt-1 text-[11px] text-muted-foreground">{alt}</figcaption>
+    <figcaption className="mt-1 text-[11px] text-muted-foreground">{caption}</figcaption>
   </figure>
 );
 
@@ -109,7 +102,7 @@ const gmailSteps = (): StepDef[] => [
           Open Gmail forwarding settings
         </DeepLink>
         <Shot
-          src="/onboarding/gmail-step-1.webp"
+          src="/onboarding/gmail-step-1.png"
           alt="Gmail Settings page, Forwarding and POP/IMAP tab selected"
           caption="Settings → See all settings → Forwarding and POP/IMAP"
         />
@@ -130,7 +123,7 @@ const gmailSteps = (): StepDef[] => [
           automatically. You don't need to open or click anything.</strong>
         </p>
         <Shot
-          src="/onboarding/gmail-step-2.webp"
+          src="/onboarding/gmail-step-2.png"
           alt="Add a forwarding address dialog with a fake crew-…@inbound.flexzora.pro address pasted"
           caption="Add forwarding address dialog"
         />
@@ -177,8 +170,8 @@ const gmailSteps = (): StepDef[] => [
             {c.ingestAddress && <CopyChip value={c.ingestAddress} label="Copy address" />}
           </div>
         )}
-        <Shot src="/onboarding/gmail-step-3.webp" alt="Create filter dialog with the search string pasted" caption="Filter criteria dialog" />
-        <Shot src="/onboarding/gmail-step-4.webp" alt="Filter actions dialog with Forward it to checked and the Flexzora address selected" caption="Filter actions — Forward it to" />
+        <Shot src="/onboarding/gmail-step-3.png" alt="Create filter dialog with the search string pasted" caption="Filter criteria dialog" />
+        <Shot src="/onboarding/gmail-step-4.png" alt="Filter actions dialog with Forward it to checked and the Flexzora address selected" caption="Filter actions — Forward it to" />
       </div>
     ),
   },
