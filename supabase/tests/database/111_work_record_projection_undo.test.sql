@@ -76,7 +76,7 @@ SELECT '00000000-0000-0000-0000-00000000c302', owner_pid, 'self', 'legacy_backfi
        now() + interval '5 days', now() + interval '5 days 4 hours',
        '00000000-0000-0000-0000-00000000d301' FROM ids;
 SELECT is(
-  (SELECT count(*)::int FROM calendar_events WHERE user_id = owner_pid
+  (SELECT count(*)::int FROM calendar_events WHERE user_id = (SELECT owner_pid FROM ids)
    AND (metadata->>'work_record_id' = '00000000-0000-0000-0000-00000000c302'
         OR id = '00000000-0000-0000-0000-00000000d301')),
   1, 'pre-linked record keeps its single event');
@@ -89,13 +89,17 @@ SELECT is(
 
 -- === undo_preset_accept ===
 -- Fixture: preset-decided future record + audit row + converted offer.
+-- Needs its own offer row — gig_offer_id is plain UNIQUE on
+-- work_records, and b301 is already linked to the (cancelled) c301.
+INSERT INTO gig_offers (id, worker_id, source, external_id, subject, status)
+SELECT '00000000-0000-0000-0000-00000000b302', owner_pid, 'manual', 'ext-wr2', 'undo fixture', 'converted' FROM ids;
 INSERT INTO work_records (id, worker_id, mode, source, gig_offer_id, decided_by,
                           starts_at, ends_at)
 SELECT '00000000-0000-0000-0000-00000000c303', owner_pid, 'self', 'email_offer',
-       '00000000-0000-0000-0000-00000000b301', 'preset',
+       '00000000-0000-0000-0000-00000000b302', 'preset',
        now() + interval '4 days', now() + interval '4 days 8 hours' FROM ids;
 INSERT INTO offer_rule_audit (worker_id, gig_offer_id, rule_name, action, validated_fields, work_record_id)
-SELECT owner_pid, '00000000-0000-0000-0000-00000000b301', 'Rhino auto', 'accept', '{}'::jsonb,
+SELECT owner_pid, '00000000-0000-0000-0000-00000000b302', 'Rhino auto', 'accept', '{}'::jsonb,
        '00000000-0000-0000-0000-00000000c303' FROM ids;
 
 SET LOCAL ROLE authenticated;
@@ -111,7 +115,7 @@ SELECT is(
   (SELECT status FROM work_records WHERE id = '00000000-0000-0000-0000-00000000c303'),
   'cancelled', 'undo cancels the record');
 SELECT is(
-  (SELECT status FROM gig_offers WHERE id = '00000000-0000-0000-0000-00000000b301'),
+  (SELECT status FROM gig_offers WHERE id = '00000000-0000-0000-0000-00000000b302'),
   'new', 'undo returns offer to new');
 SELECT isnt(
   (SELECT undone_at FROM offer_rule_audit WHERE work_record_id = '00000000-0000-0000-0000-00000000c303'),

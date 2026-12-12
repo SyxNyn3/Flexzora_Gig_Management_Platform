@@ -36,6 +36,16 @@ SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 
 -- === Happy path: clock in → out → completed ===
 SELECT lives_ok($$SELECT clock_work_record('00000000-0000-0000-0000-00000000e501','in')$$, 'clock in succeeds');
+
+-- now() is the transaction timestamp, so clock_in_at and the clock-out's
+-- now() would be identical and the RPC's negative-hours guard would
+-- reject the happy path. Backdate clock_in as the table owner.
+RESET ROLE;
+UPDATE work_records SET clock_in_at = now() - interval '1 hour'
+  WHERE id = '00000000-0000-0000-0000-00000000e501';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000f501","role":"authenticated"}', true);
+
 SELECT lives_ok($$SELECT clock_work_record('00000000-0000-0000-0000-00000000e501','out')$$, 'clock out succeeds');
 
 RESET ROLE;
