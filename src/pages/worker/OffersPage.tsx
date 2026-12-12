@@ -313,9 +313,9 @@ const OffersPage: React.FC = () => {
       <Card className="mt-8">
         <CardHeader className="flex-row items-center justify-between space-y-0">
           <div>
-            <CardTitle className="flex items-center gap-2"><Zap className="h-5 w-5" /> Auto-rules</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Zap className="h-5 w-5" /> AI rules</CardTitle>
             <CardDescription>
-              Pre-approve offer patterns — e.g. "accept any rigging call from Rhino Staging." Rules run when new offers sync in.
+              The terms your AI answers by — set them once and they apply to every new offer.
             </CardDescription>
           </div>
           <Button size="sm" variant="outline" onClick={() => setShowRuleDialog(true)}>
@@ -323,6 +323,12 @@ const OffersPage: React.FC = () => {
           </Button>
         </CardHeader>
         <CardContent>
+          <p className="text-sm text-foreground mb-4">
+            <span className="font-semibold">Your AI rules:</span>{' '}
+            Flexzora's AI accepts, declines, or counters call offers by the terms you set —
+            minimum rate, travel limit, who it's from. No rule matches, no automatic answer:
+            the offer waits for you.
+          </p>
           {rules.length === 0 ? (
             <p className="text-sm text-muted-foreground">No rules yet — every offer waits for you.</p>
           ) : (
@@ -356,7 +362,7 @@ const OffersPage: React.FC = () => {
       <Dialog open={showRuleDialog} onOpenChange={setShowRuleDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>New auto-rule</DialogTitle>
+            <DialogTitle>New AI rule</DialogTitle>
             <DialogDescription>Matching offers are handled automatically the next time new offers arrive.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
