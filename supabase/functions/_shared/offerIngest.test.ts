@@ -166,12 +166,14 @@ describe("applyOfferRules date safety (WO-2)", () => {
     const { applyOfferRules } = await loadIngest();
     const res = await applyOfferRules(admin, "w1", ["o1", "o2", "o3"]);
 
-    expect(res).toEqual({ evaluated: 3, acted: 3 });
+    // o1/o3 accept; o2's garbage date parks it for review (WO-4) — the
+    // batch still completes with zero exceptions.
+    expect(res).toEqual({ evaluated: 3, acted: 2 });
     // Dated offers got calendar events; the garbage-date offer did not.
     const calInserts = ops.filter((o) => o.table === "calendar_events" && o.op === "insert");
     expect(calInserts).toHaveLength(2);
     const statusWrites = ops.filter((o) => o.table === "gig_offers" && o.op === "update");
-    expect(statusWrites.length).toBeGreaterThanOrEqual(3);
+    expect(statusWrites.length).toBeGreaterThanOrEqual(2);
   });
 });
 
@@ -250,5 +252,63 @@ describe("sender-scoped rule matching (WO-3)", () => {
     });
     await applyOfferRules(b.admin, "w1", ["o2"]);
     expect(declined(b.ops)).toHaveLength(1);
+  });
+});
+
+describe("dateless accept parking (WO-4)", () => {
+  const rule = (over: Record<string, unknown> = {}) => [{
+    id: "r1", name: "auto-accept", action: "accept",
+    match_sender: null, match_keywords: [], require_no_conflict: true,
+    counter_rate: null, enabled: true, ...over,
+  }];
+  const offer = (id: string, parsed: Record<string, unknown>) => ({
+    id, worker_id: "w1", sender: "bookings@rhino.com", subject: `gig ${id}`,
+    body_excerpt: "call time", status: "new", parsed,
+  });
+  const statusWrites = (ops: { table: string; op: string; payload?: unknown }[]) =>
+    ops.filter((o) => o.table === "gig_offers" && o.op === "update");
+  const alerts = (ops: { table: string; op: string; payload?: unknown }[]) =>
+    ops.filter((o) => o.table === "crew_alerts");
+
+  it("dateless offer + accept rule → stays 'new', one nodate alert, no calendar, not acted", async () => {
+    const { admin, ops } = fakeAdmin({
+      offer_rules: rule(),
+      gig_offers: [offer("o1", { is_offer: true, role: "A1" })], // no call_date
+    });
+    const { applyOfferRules } = await loadIngest();
+    const res = await applyOfferRules(admin, "w1", ["o1"]);
+
+    expect(res).toEqual({ evaluated: 1, acted: 0 });
+    expect(statusWrites(ops)).toHaveLength(0);
+    expect(ops.filter((o) => o.table === "calendar_events")).toHaveLength(0);
+    expect(alerts(ops)).toHaveLength(1);
+    expect((alerts(ops)[0].payload as Record<string, unknown>).dedupe_key).toBe("offer:nodate:o1");
+  });
+
+  it("dateless offer + decline rule → declined as before", async () => {
+    const { admin, ops } = fakeAdmin({
+      offer_rules: rule({ action: "decline", name: "auto-decline" }),
+      gig_offers: [offer("o1", { is_offer: true })],
+    });
+    const { applyOfferRules } = await loadIngest();
+    const res = await applyOfferRules(admin, "w1", ["o1"]);
+
+    expect(res.acted).toBe(1);
+    expect(statusWrites(ops).some((o) =>
+      (o.payload as Record<string, unknown>).status === "declined")).toBe(true);
+  });
+
+  it("dated offer + require_no_conflict + overlapping event → 'conflict' (regression)", async () => {
+    const { admin, ops } = fakeAdmin({
+      offer_rules: rule(),
+      gig_offers: [offer("o1", { is_offer: true, call_date: future(10), end_date: future(10.5) })],
+      calendar_events: [{ id: "ev1", user_id: "w1", start_time: future(10), end_time: future(11) }],
+    });
+    const { applyOfferRules } = await loadIngest();
+    const res = await applyOfferRules(admin, "w1", ["o1"]);
+
+    expect(res.acted).toBe(0);
+    expect(statusWrites(ops).some((o) =>
+      (o.payload as Record<string, unknown>).status === "conflict")).toBe(true);
   });
 });

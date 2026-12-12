@@ -262,6 +262,20 @@ export async function applyOfferRules(
     const rawEnd = parsed.end_date ? new Date(String(parsed.end_date)) : null;
     const end = rawEnd && !Number.isNaN(rawEnd.getTime()) && start && rawEnd > start ? rawEnd : null;
 
+    // WO-4: an accept with no usable call date can't be conflict-checked
+    // or calendared — deciding it blind is how double-books happen.
+    // Park it at 'new' and tell the worker instead. Decline/counter on
+    // dateless offers still apply (this gates accepts only).
+    if (status === "accepted" && !start) {
+      await alertWorker(
+        admin, profileId,
+        "Offer needs review — no call date",
+        `${offer.subject ?? "A gig offer"} matched rule "${rule.name}" but has no call date — review it on your Offers board.`,
+        offer.id, `offer:nodate:${offer.id}`,
+      );
+      continue;
+    }
+
     // Conflict gate: does the parsed call window overlap a real calendar event?
     if (rule.require_no_conflict && start) {
       const winEnd = end ?? new Date(start.getTime() + 8 * 3600_000);
