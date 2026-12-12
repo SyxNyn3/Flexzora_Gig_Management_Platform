@@ -23,6 +23,7 @@ import {
 import { format, isToday, isTomorrow, formatDistanceToNow } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 
 const WorkerGigList: React.FC = () => {
   const { profile } = useAuth();
@@ -168,7 +169,7 @@ const WorkerGigList: React.FC = () => {
       <div className="min-h-screen bg-background">
         {/* Header skeleton */}
         <div className="bg-card border-b border-border">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <PageShell width="wide" className="py-6">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <Skeleton className="h-8 w-64 mb-2" />
@@ -183,10 +184,10 @@ const WorkerGigList: React.FC = () => {
             <div className="mt-6">
               <Skeleton className="h-10 w-full max-w-md" />
             </div>
-          </div>
+          </PageShell>
         </div>
         
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageShell width="wide" className="py-8">
           <div className="flex flex-col lg:flex-row gap-8">
             {/* Sidebar skeleton */}
             <div className="lg:w-80">
@@ -208,7 +209,7 @@ const WorkerGigList: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
+        </PageShell>
       </div>
     );
   }
@@ -217,17 +218,13 @@ const WorkerGigList: React.FC = () => {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <div className="bg-card border-b border-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-foreground">Available Gigs</h1>
-              <p className="text-muted-foreground mt-1">
-                Discover opportunities that match your skills
-              </p>
-            </div>
-            <div className="mt-4 sm:mt-0 flex items-center space-x-3">
-              {/* Category tabs below already filter by trade — no separate
-                  Filters panel exists, so no dead button. */}
+        <PageShell width="wide" className="py-6">
+          <PageHeader
+            title="Available Gigs"
+            subtitle="Discover opportunities that match your skills"
+            actions={
+              /* Category tabs below already filter by trade — no separate
+                 Filters panel exists, so no dead button. */
               <Button
                 variant={showSavedOnly ? 'default' : 'outline'}
                 size="sm"
@@ -236,8 +233,8 @@ const WorkerGigList: React.FC = () => {
                 <Bookmark className="h-4 w-4 mr-2" />
                 Saved ({savedGigs.length})
               </Button>
-            </div>
-          </div>
+            }
+          />
 
           {/* Search */}
           <div className="mt-6">
@@ -251,10 +248,10 @@ const WorkerGigList: React.FC = () => {
               />
             </div>
           </div>
-        </div>
+        </PageShell>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageShell width="wide" className="py-8">
         <div className="flex flex-col lg:flex-row gap-8">
           {/* Sidebar */}
           <div className="lg:w-80">
@@ -472,7 +469,7 @@ const WorkerGigList: React.FC = () => {
             )}
           </div>
         </div>
-      </div>
+      </PageShell>
     </div>
   );
 };

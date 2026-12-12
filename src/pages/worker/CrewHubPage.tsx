@@ -8,6 +8,7 @@ import { Users, Car, BedDouble, UtensilsCrossed, MessageSquare, ArrowRight, Cale
 import { format, parseISO } from 'date-fns';
 import { useAuth } from '@/contexts/AuthContext';
 import { useWorkerAssignments } from '@/hooks/useMarketplace';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import type { ShiftAssignment } from '@/lib/types';
 
 /**
@@ -36,16 +37,16 @@ const CrewHubPage: React.FC = () => {
     s === 'confirmed' ? 'default' : s === 'offered' ? 'secondary' : 'outline';
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground flex items-center">
-          <Users className="h-6 w-6 mr-2 text-primary" />
-          Crew boards
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          Your shifts' crew boards — rides, bunks, food runs, IOUs, and the shift chat. Pick a shift to open its board.
-        </p>
-      </div>
+    <PageShell className="space-y-6">
+      <PageHeader
+        title={
+          <span className="flex items-center">
+            <Users className="h-6 w-6 mr-2 text-primary" />
+            Crew boards
+          </span>
+        }
+        subtitle="Your shifts' crew boards — rides, bunks, food runs, IOUs, and the shift chat. Pick a shift to open its board."
+      />
 
       <Card>
         <CardHeader>
@@ -111,7 +112,7 @@ const CrewHubPage: React.FC = () => {
           })}
         </div>
       )}
-    </div>
+    </PageShell>
   );
 };
 

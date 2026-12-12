@@ -14,6 +14,7 @@ import {
   myDealMemos, signDealMemo, downloadDealMemoPdf,
   DealMemo,
 } from '@/lib/dealMemos';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { FileSignature, FileDown, CheckCircle2 } from 'lucide-react';
 
 // Worker deal memos — every memo a company sent for the worker's confirmed
@@ -135,11 +136,12 @@ const DealMemosPage: React.FC = () => {
   useEffect(() => { load(); }, []);
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
-      <h1 className="text-3xl font-bold mb-1">Deal memos</h1>
-      <p className="text-muted-foreground mb-6">
-        Signed agreements for your confirmed calls. Review the terms, sign, and keep the PDF.
-      </p>
+    <PageShell width="narrow">
+      <PageHeader
+        className="mb-6"
+        title="Deal memos"
+        subtitle="Signed agreements for your confirmed calls. Review the terms, sign, and keep the PDF."
+      />
 
       {error && <Card className="mb-4"><CardContent className="py-4 text-destructive">{error}</CardContent></Card>}
 
@@ -160,7 +162,7 @@ const DealMemosPage: React.FC = () => {
           {memos.map((m) => <DealMemoCard key={m.id} memo={m} onChanged={load} />)}
         </div>
       )}
-    </div>
+    </PageShell>
   );
 };
 

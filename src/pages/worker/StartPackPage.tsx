@@ -15,6 +15,7 @@ import {
   fetchOnboarding, fetchOnboardingCompanies, updateOnboardingItem,
   GigOnboarding, OnboardingItemState,
 } from '@/lib/ledger';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { CheckCircle2, Clock, FileWarning, Loader2 } from 'lucide-react';
 
 // Badge colors encode who owns the next move: gray = worker hasn't acted,
@@ -115,13 +116,11 @@ const StartPackPage: React.FC = () => {
   const companies = useSupabaseQuery(() => fetchOnboardingCompanies(), [nonce]);
 
   return (
-    <div className="max-w-3xl mx-auto p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Start packs</h1>
-        <p className="text-sm text-muted-foreground">
-          Every production runs a different paperwork gauntlet — deal memo, W-4, state forms, I-9, union card, COI. Missing one can delay your first check. Track what's owed per company here.
-        </p>
-      </div>
+    <PageShell width="narrow" className="space-y-6">
+      <PageHeader
+        title="Start packs"
+        subtitle="Every production runs a different paperwork gauntlet — deal memo, W-4, state forms, I-9, union card, COI. Missing one can delay your first check. Track what's owed per company here."
+      />
 
       {/* The amber banner is deliberate product positioning, not decoration:
           1099 crew have no FLSA wage-hour protections, and the research
@@ -186,7 +185,7 @@ const StartPackPage: React.FC = () => {
           </p>
         </CardContent>
       </Card>
-    </div>
+    </PageShell>
   );
 };
 

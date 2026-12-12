@@ -11,6 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { ConnectButton } from './ConnectButton';
 import GoogleConnectCard from './GoogleConnectCard';
 import ForwardingCard from '@/components/offers/ForwardingCard';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 
 /**
  * Integrations surface backed by One Connect (WithOne). The Connect app's
@@ -115,17 +116,17 @@ const IntegrationsPage: React.FC = () => {
   const connectedCount = connectedSlugs.size;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
-          <Plug className="h-7 w-7" />
-          Integrations
-        </h1>
-        <p className="text-muted-foreground mt-2">
-          Flexzora is your system of record for schedules, hours, and payments —
-          connect your apps to take it with you.
-        </p>
-      </div>
+    <PageShell width="narrow">
+      <PageHeader
+        className="mb-8"
+        title={
+          <span className="flex items-center gap-3">
+            <Plug className="h-7 w-7" />
+            Integrations
+          </span>
+        }
+        subtitle="Flexzora is your system of record for schedules, hours, and payments — connect your apps to take it with you."
+      />
 
       {/* UX-4: email forwarding is the primary offer-ingest path — the
           shared card renders here so workers can set it up from any
@@ -204,7 +205,7 @@ const IntegrationsPage: React.FC = () => {
           </Card>
         ))}
       </div>
-    </div>
+    </PageShell>
   );
 };
 

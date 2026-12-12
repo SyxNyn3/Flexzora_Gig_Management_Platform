@@ -7,6 +7,7 @@ import {
   AlertTriangle, ExternalLink, Landmark,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 
 // Crew tax playbook — the deductions 1099 workers routinely miss, plus an
 // honest explainer on forming an LLC. Every section is educational, cites the
@@ -120,21 +121,20 @@ const LLC_POINTS: { title: string; body: string; warn?: boolean }[] = [
 
 const TaxPlaybookPage: React.FC = () => {
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Tax</h1>
-        <p className="text-muted-foreground">
-          The deductions 1099 crew routinely miss, and an honest look at forming an LLC.
+    <PageShell width="narrow">
+      <PageHeader
+        className="mb-6"
+        title="Tax"
+        subtitle="The deductions 1099 crew routinely miss, and an honest look at forming an LLC."
+      />
+      <div className="mb-8 flex items-start gap-2 bg-amber-500/10 border border-amber-500/30 rounded-md p-3 text-sm">
+        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <p>
+          This is education, not tax or legal advice. Tax rules change every year and vary by
+          state — verify current figures with a CPA or enrolled agent before relying on them.
+          IRS sources: Publication 463 (travel/vehicle), Publication 535 (business expenses),
+          Schedule C instructions, and the Section 179/bonus-depreciation guidance on irs.gov.
         </p>
-        <div className="mt-4 flex items-start gap-2 bg-amber-500/10 border border-amber-500/30 rounded-md p-3 text-sm">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-          <p>
-            This is education, not tax or legal advice. Tax rules change every year and vary by
-            state — verify current figures with a CPA or enrolled agent before relying on them.
-            IRS sources: Publication 463 (travel/vehicle), Publication 535 (business expenses),
-            Schedule C instructions, and the Section 179/bonus-depreciation guidance on irs.gov.
-          </p>
-        </div>
       </div>
 
       <h2 className="text-xl font-semibold mb-4">Deductions crew miss most</h2>
@@ -197,7 +197,7 @@ const TaxPlaybookPage: React.FC = () => {
         Schedule C / Schedule 1 instructions, irs.gov Section 179 &amp; bonus depreciation pages.
         Figures described as ranges or "check current" are intentionally not hardcoded — they change yearly.
       </p>
-    </div>
+    </PageShell>
   );
 };
 

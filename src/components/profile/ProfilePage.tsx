@@ -36,6 +36,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import PortfolioSection from './PortfolioSection';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 
 const profileSchema = z.object({
   full_name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -486,7 +487,7 @@ const ProfilePage: React.FC = () => {
 
   if (!profile) {
     return (
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageShell width="wide">
         {/* Header skeleton */}
         <div className="mb-8">
           <Skeleton className="h-8 w-64 mb-2" />
@@ -507,37 +508,34 @@ const ProfilePage: React.FC = () => {
             <Skeleton className="h-64" />
           </div>
         </div>
-      </div>
+      </PageShell>
     );
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <PageShell width="wide">
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <h1 className="text-3xl font-bold text-foreground">Profile Settings</h1>
-          {profile?.role === 'worker' && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                if (!profile.username) {
-                  toast.error('Set a username below to get your public profile link');
-                  return;
-                }
-                navigator.clipboard.writeText(`${window.location.origin}/u/${profile.username}`);
-                toast.success('Public profile link copied');
-              }}
-            >
-              <ExternalLink className="w-4 h-4 mr-1" /> Share public profile
-            </Button>
-          )}
-        </div>
-        <p className="text-muted-foreground mt-2">
-          Manage your profile information and showcase your skills
-        </p>
-      </div>
+      <PageHeader
+        className="mb-8"
+        title="Profile Settings"
+        subtitle="Manage your profile information and showcase your skills"
+        actions={profile?.role === 'worker' ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              if (!profile.username) {
+                toast.error('Set a username below to get your public profile link');
+                return;
+              }
+              navigator.clipboard.writeText(`${window.location.origin}/u/${profile.username}`);
+              toast.success('Public profile link copied');
+            }}
+          >
+            <ExternalLink className="w-4 h-4 mr-1" /> Share public profile
+          </Button>
+        ) : undefined}
+      />
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
         {/* Profile Picture & Quick Info */}
@@ -1255,7 +1253,7 @@ const ProfilePage: React.FC = () => {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageShell>
   );
 };
 

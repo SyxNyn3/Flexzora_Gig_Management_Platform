@@ -9,6 +9,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { browseListings, marketMoney, marketPhotoUrl, categoryLabel, conditionLabel,
          MARKET_CATEGORIES, MarketListing, MarketCategory } from '@/lib/crewMarket';
 import { Package, Plus, Search } from 'lucide-react';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 
 // Flexzora Market — browse page. Lists active crew-to-crew listings with
 // category filter + text search. Everything shown comes from live
@@ -78,18 +79,17 @@ const MarketBrowsePage: React.FC = () => {
   }, [category, search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl font-bold">Gear market</h1>
-          <p className="text-muted-foreground mt-1">
-            Tools and gear sold crew-to-crew. Flexzora keeps 5% of each sale.
-          </p>
-        </div>
-        <Button asChild>
-          <Link to="/market/sell"><Plus className="w-4 h-4 mr-2" />Sell gear</Link>
-        </Button>
-      </div>
+    <PageShell width="wide">
+      <PageHeader
+        className="mb-6"
+        title="Gear market"
+        subtitle="Tools and gear sold crew-to-crew. Flexzora keeps 5% of each sale."
+        actions={
+          <Button asChild>
+            <Link to="/market/sell"><Plus className="w-4 h-4 mr-2" />Sell gear</Link>
+          </Button>
+        }
+      />
 
       <div className="flex flex-col md:flex-row gap-3 mb-6">
         <div className="relative flex-1 max-w-sm">
@@ -139,7 +139,7 @@ const MarketBrowsePage: React.FC = () => {
           {listings.map((l) => <ListingCard key={l.id} listing={l} />)}
         </div>
       )}
-    </div>
+    </PageShell>
   );
 };
 

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 
 /**
  * The "one feed" — every call, alert and outbound message for the
@@ -106,11 +107,12 @@ export default function FeedPage() {
   }, [profile]);
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8">
-      <h1 className="text-2xl font-bold text-foreground mb-1">Feed</h1>
-      <p className="text-muted-foreground text-sm mb-6">
-        Every call, alert and message — one place.
-      </p>
+    <PageShell width="narrow">
+      <PageHeader
+        className="mb-6"
+        title="Feed"
+        subtitle="Every call, alert and message — one place."
+      />
       {loading && <p className="text-muted-foreground">Loading…</p>}
       {loadError && <p className="text-sm text-amber-600 dark:text-amber-400 mb-4">{loadError}</p>}
       {!loading && items.length === 0 && (
@@ -146,6 +148,6 @@ export default function FeedPage() {
           );
         })}
       </div>
-    </div>
+    </PageShell>
   );
 }

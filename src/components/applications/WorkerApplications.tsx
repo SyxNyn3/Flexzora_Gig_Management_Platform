@@ -7,6 +7,7 @@ import { useApplications, useRealtimeNotifications } from '@/hooks/useSupabaseQu
 import ApplicationCard from './ApplicationCard';
 import { Clock, MessageSquare, CircleCheck as CheckCircle, Circle as XCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 
 const WorkerApplications: React.FC = () => {
   const { profile } = useAuth();
@@ -101,24 +102,20 @@ const WorkerApplications: React.FC = () => {
     <div className="min-h-screen bg-muted/50">
       {/* Header */}
       <div className="bg-card border-b border-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-foreground">My Applications</h1>
-              <p className="text-muted-foreground mt-1">
-                Track your gig applications and responses
-              </p>
-            </div>
-            <div className="mt-4 sm:mt-0">
+        <PageShell width="wide" className="py-6">
+          <PageHeader
+            title="My Applications"
+            subtitle="Track your gig applications and responses"
+            actions={
               <Button onClick={() => navigate('/gigs')}>
                 Browse More Gigs
               </Button>
-            </div>
-          </div>
-        </div>
+            }
+          />
+        </PageShell>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageShell width="wide" className="py-8">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* Stats Sidebar */}
           <div className="lg:col-span-1">
@@ -227,7 +224,7 @@ const WorkerApplications: React.FC = () => {
             </Tabs>
           </div>
         </div>
-      </div>
+      </PageShell>
     </div>
   );
 };

@@ -16,6 +16,7 @@ import { DatabaseService } from '@/lib/supabase';
 import { CalendarImportService } from '@/lib/calendar/service';
 import { CalendarImport } from '@/lib/types';
 import AvailabilityCalendar from '@/components/calendar/AvailabilityCalendar';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 
 const AvailabilityEditor: React.FC = () => {
   const { profile } = useAuth();
@@ -125,13 +126,11 @@ const AvailabilityEditor: React.FC = () => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Availability</h1>
-        <p className="text-muted-foreground mt-1">
-          Mark when you can work and when you're blocked — companies and the conflict checker use these windows when booking you.
-        </p>
-      </div>
+    <PageShell width="wide" className="space-y-6">
+      <PageHeader
+        title="Availability"
+        subtitle="Mark when you can work and when you're blocked — companies and the conflict checker use these windows when booking you."
+      />
 
       {/* Desktop: calendar on the left, windows + feeds stacked on the
           right so everything is visible without scrolling. Stacks on
@@ -289,7 +288,7 @@ const AvailabilityEditor: React.FC = () => {
       </Card>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 };
 

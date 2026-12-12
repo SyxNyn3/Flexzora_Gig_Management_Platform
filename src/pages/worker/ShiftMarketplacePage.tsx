@@ -17,6 +17,7 @@ import { CertService } from '@/lib/certs/service';
 import MatchScoreBadge from '@/components/marketplace/MatchScoreBadge';
 import ClockCard from '@/components/marketplace/worker/ClockCard';
 import { hoursBetween, money, shiftWindow } from '@/components/marketplace/format';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { Building2, MapPin, Search, Star, Check, X, Zap, Sparkles } from 'lucide-react';
 
 const gapCta: Record<string, { text: string; cta: string }> = {
@@ -129,11 +130,11 @@ const ShiftMarketplacePage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-5xl mx-auto p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Open shifts</h1>
-        <p className="text-sm text-muted-foreground">Calls ranked by your match score. Only shifts you're credentialed for are shown.</p>
-      </div>
+    <PageShell className="space-y-6">
+      <PageHeader
+        title="Open shifts"
+        subtitle="Calls ranked by your match score. Only shifts you're credentialed for are shown."
+      />
 
       {gaps.length > 0 && (
         <Card className="border-amber-300/50 bg-amber-500/5">
@@ -232,7 +233,7 @@ const ShiftMarketplacePage: React.FC = () => {
           )}
         </TabsContent>
       </Tabs>
-    </div>
+    </PageShell>
   );
 };
 

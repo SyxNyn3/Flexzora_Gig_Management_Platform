@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { AlertPreference, CrewAlertKind, CrewDistance, CrewPostCategory, CrewPostDirection, LastRideOfferParams, LockedSwap, RideBuddy, Shift } from '@/lib/types';
 import type { BailPolicy } from '@/lib/crew/iouMath';
+import { PageShell } from '@/components/layout/PageShell';
 
 const cents = (v: string): number | null => {
   const n = parseFloat(v);
@@ -171,7 +172,7 @@ const CrewBoardPage: React.FC = () => {
   const venue = shift.event?.venue;
 
   return (
-    <div className="max-w-3xl mx-auto p-4 space-y-4 pb-24">
+    <PageShell width="narrow" className="space-y-4 pb-24">
       <Link to="/shifts" className="text-sm text-muted-foreground inline-flex items-center gap-1"><ArrowLeft className="w-3.5 h-3.5" /> Open shifts</Link>
 
       {/* Shift header + commitments strip */}
@@ -772,7 +773,7 @@ const CrewBoardPage: React.FC = () => {
           </CardContent>
         </Card>
       )}
-    </div>
+    </PageShell>
   );
 };
 
