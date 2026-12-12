@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.39.0";
 import { mapRuleAction } from "./offerRules.ts";
+import { validateExtraction } from "./offerSchema.ts";
 
 /**
  * Shared gig-offer ingestion pipeline — used by both google-connect
@@ -201,7 +202,11 @@ export async function parseOfferWithLLM(subject: string, snippet: string, from: 
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) return { parse_failed: true };
     try {
-      return JSON.parse(jsonMatch[0]);
+      // Model output is untrusted — validate every field before it can
+      // reach gig_offers.parsed or applyOfferRules (WO-2). Bad fields
+      // null themselves into parse_issues; a non-boolean is_offer fails
+      // the whole parse.
+      return validateExtraction(JSON.parse(jsonMatch[0]));
     } catch {
       return { parse_failed: true };
     }
@@ -243,14 +248,22 @@ export async function applyOfferRules(
     const status = mapRuleAction(rule.action);
     if (!status) continue;
 
+    // WO-2: parsed dates are model output (or legacy rows) — never trust
+    // them raw. An unparseable date is treated as absent everywhere
+    // below; without this guard `end.toISOString()` on an Invalid Date
+    // throws RangeError and aborts the whole batch.
+    const rawStart = parsed.call_date ? new Date(String(parsed.call_date)) : null;
+    const start = rawStart && !Number.isNaN(rawStart.getTime()) ? rawStart : null;
+    const rawEnd = parsed.end_date ? new Date(String(parsed.end_date)) : null;
+    const end = rawEnd && !Number.isNaN(rawEnd.getTime()) && start && rawEnd > start ? rawEnd : null;
+
     // Conflict gate: does the parsed call window overlap a real calendar event?
-    if (rule.require_no_conflict && parsed.call_date) {
-      const start = new Date(String(parsed.call_date));
-      const end = parsed.end_date ? new Date(String(parsed.end_date)) : new Date(start.getTime() + 8 * 3600_000);
+    if (rule.require_no_conflict && start) {
+      const winEnd = end ?? new Date(start.getTime() + 8 * 3600_000);
       const { data: overlap } = await admin
         .from("calendar_events").select("id")
         .eq("user_id", profileId)
-        .lt("start_time", end.toISOString())
+        .lt("start_time", winEnd.toISOString())
         .or(`end_time.gt.${start.toISOString()},end_time.is.null`)
         .limit(1);
       if (overlap?.length) {
@@ -286,14 +299,14 @@ export async function applyOfferRules(
     }
 
     // Auto-accepted calls land on the calendar (which then pushes to Google).
-    if (status === "accepted" && parsed.call_date) {
+    if (status === "accepted" && start) {
       const { error: calErr } = await admin.from("calendar_events").insert({
         user_id: profileId,
         title: `🎪 ${parsed.role ?? "Gig"} — ${parsed.company ?? offer.sender ?? "offer"}`,
         description: `Auto-accepted by rule "${rule.name}".\n${parsed.location ?? ""}`,
         event_type: "gig",
-        start_time: String(parsed.call_date),
-        end_time: parsed.end_date ? String(parsed.end_date) : undefined,
+        start_time: start.toISOString(),
+        end_time: end?.toISOString(),
         all_day: false,
         color: "#10B981",
         metadata: { source: "offer", offer_id: offer.id, auto_rule: rule.name },
@@ -354,6 +367,12 @@ export async function ingestOfferCandidate(
   if (existing) return { inserted: false as const, reason: "dup" };
 
   const parsed = await parseOfferWithLLM(c.subject, c.snippet, c.from);
+  // Surface per-field validation failures with the message context —
+  // never log email bodies.
+  const issues = (parsed as { parse_issues?: string[] }).parse_issues;
+  if (issues?.length) {
+    console.error(`offer parse issues for ${c.id}:`, issues.join(", "));
+  }
   // The LLM is the precision gate after the regex recall filter: an
   // explicit is_offer=false means marketing/noise — don't store it.
   // parse_failed rows still land so the worker can see the raw offer.

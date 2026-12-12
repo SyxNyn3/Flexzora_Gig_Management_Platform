@@ -259,7 +259,8 @@ const OffersPage: React.FC = () => {
                         {[p.company, o.sender].filter(Boolean).join(' · ')}
                       </p>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm">
-                        {p.call_date && <span>📅 {format(new Date(p.call_date), 'MMM d, yyyy h:mm a')}</span>}
+                        {p.call_date && !Number.isNaN(new Date(p.call_date).getTime()) &&
+                          <span>📅 {format(new Date(p.call_date), 'MMM d, yyyy h:mm a')}</span>}
                         {p.location && <span>📍 {p.location}</span>}
                         {p.rate != null && <span>💲 ${p.rate}/hr</span>}
                       </div>
