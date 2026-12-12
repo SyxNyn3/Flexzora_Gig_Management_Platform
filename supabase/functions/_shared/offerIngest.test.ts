@@ -312,3 +312,87 @@ describe("dateless accept parking (WO-4)", () => {
       (o.payload as Record<string, unknown>).status === "conflict")).toBe(true);
   });
 });
+
+describe("offer calendar writes (WO-6)", () => {
+  const offer = { id: "o1", subject: "gig call", sender: "bookings@rhino.com", gig_id: null };
+  const calOps = (ops: { table: string; op: string; payload?: unknown }[]) =>
+    ops.filter((o) => o.table === "calendar_events");
+
+  it("offerCallWindow: no end_date → start+8h estimated; bad date → null", async () => {
+    const { offerCallWindow } = await loadIngest();
+    const start = future(10);
+    const w = offerCallWindow({ call_date: start });
+    expect(w?.endEstimated).toBe(true);
+    expect(w?.end.toISOString()).toBe(new Date(new Date(start).getTime() + 8 * 3600_000).toISOString());
+    expect(offerCallWindow({ call_date: "garbage" })).toBeNull();
+    expect(offerCallWindow({})).toBeNull();
+    // end before start → treated as absent → +8h estimated
+    const w2 = offerCallWindow({ call_date: start, end_date: future(5) });
+    expect(w2?.endEstimated).toBe(true);
+  });
+
+  it("accept with no end_date stores end_time = start+8h and end_estimated", async () => {
+    const { admin, ops } = fakeAdmin({ calendar_events: [] });
+    const { upsertOfferCalendarEvent } = await loadIngest();
+    const start = future(10);
+    const r = await upsertOfferCalendarEvent(admin, "w1", offer,
+      { call_date: start, role: "A1" }, { description: "d", metadata: { auto_rule: "r" } });
+    expect(r.ok).toBe(true);
+    const ins = calOps(ops).find((o) => o.op === "insert");
+    expect(ins).toBeDefined();
+    const p = ins!.payload as Record<string, unknown>;
+    expect(p.end_time).toBe(new Date(new Date(start).getTime() + 8 * 3600_000).toISOString());
+    expect((p.metadata as Record<string, unknown>).end_estimated).toBe(true);
+    expect((p.metadata as Record<string, unknown>).offer_id).toBe("o1");
+  });
+
+  it("accept with valid end_date stores it and sets no flag", async () => {
+    const { admin, ops } = fakeAdmin({ calendar_events: [] });
+    const { upsertOfferCalendarEvent } = await loadIngest();
+    const end = future(10.5);
+    await upsertOfferCalendarEvent(admin, "w1", offer,
+      { call_date: future(10), end_date: end, role: "A1" });
+    const p = calOps(ops).find((o) => o.op === "insert")!.payload as Record<string, unknown>;
+    expect(p.end_time).toBe(new Date(end).toISOString());
+    expect((p.metadata as Record<string, unknown>).end_estimated).toBeUndefined();
+  });
+
+  it("re-accept updates the existing row instead of inserting a second", async () => {
+    const { admin, ops } = fakeAdmin({
+      calendar_events: [{ id: "ev9", metadata: { offer_id: "o1", source: "offer" } }],
+    });
+    const { upsertOfferCalendarEvent } = await loadIngest();
+    const r = await upsertOfferCalendarEvent(admin, "w1", offer, { call_date: future(10) });
+    expect(r.ok).toBe(true);
+    expect(r.eventId).toBe("ev9");
+    expect(calOps(ops).filter((o) => o.op === "insert")).toHaveLength(0);
+    const upd = calOps(ops).find((o) => o.op === "update");
+    expect(upd).toBeDefined();
+    expect((upd!.payload as Record<string, unknown>).end_time).toBeTruthy();
+  });
+
+  it("auto-accept path writes end_time through the shared helper", async () => {
+    const rules = [{
+      id: "r1", name: "accept-all", action: "accept",
+      match_sender: null, match_keywords: [], require_no_conflict: false,
+      counter_rate: null, enabled: true,
+    }];
+    const start = future(10);
+    const { admin, ops } = fakeAdmin({
+      offer_rules: rules,
+      gig_offers: [{
+        id: "o1", worker_id: "w1", sender: "bookings@rhino.com", subject: "gig",
+        body_excerpt: "call time", status: "new",
+        parsed: { is_offer: true, call_date: start, role: "A1" },
+      }],
+      calendar_events: [],
+    });
+    const { applyOfferRules } = await loadIngest();
+    await applyOfferRules(admin, "w1", ["o1"]);
+    const ins = calOps(ops).find((o) => o.op === "insert");
+    expect(ins).toBeDefined();
+    const p = ins!.payload as Record<string, unknown>;
+    expect(p.end_time).toBe(new Date(new Date(start).getTime() + 8 * 3600_000).toISOString());
+    expect((p.metadata as Record<string, unknown>).end_estimated).toBe(true);
+  });
+});

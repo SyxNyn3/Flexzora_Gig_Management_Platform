@@ -5,7 +5,9 @@ import {
   OFFER_RE,
   applyOfferRules,
   deleteGoogleEvent,
-  parseOfferWithLLM,
+  ingestOfferCandidate,
+  offerCallWindow,
+  upsertOfferCalendarEvent,
   pushGoogleEvent,
   validGoogleToken,
 } from "../_shared/offerIngest.ts";
@@ -449,22 +451,15 @@ serve(async (req) => {
       // same table the Google push trigger watches, so it lands on their
       // Google Calendar too when connected. A successful calendar write
       // promotes the offer to 'converted' (on the board, not just decided).
+      // upsertOfferCalendarEvent stores a concrete end_time and converges
+      // re-accepts onto one row — identical semantics to auto-accept (WO-6).
       let eventWritten = false;
-      if (decision === "accepted" && parsed.call_date) {
-        const start = String(parsed.call_date);
-        const end = parsed.end_date ? String(parsed.end_date) : start;
-        const { error: calErr } = await admin.from("calendar_events").insert({
-          user_id: profileId,
-          title: `🎪 ${parsed.role ?? "Gig"} — ${parsed.company ?? offer.sender ?? "offer"}`,
+      if (decision === "accepted") {
+        const cal = await upsertOfferCalendarEvent(admin, profileId, offer, parsed, {
           description: `Auto-logged from offer: ${offer.subject ?? ""}\n${parsed.location ?? ""}`,
-          event_type: "gig",
-          start_time: start,
-          end_time: end === start ? undefined : end,
-          all_day: false,
-          color: "#10B981",
-          metadata: { source: "offer", offer_id: offer.id, gig_id: offer.gig_id ?? null },
+          metadata: { gig_id: offer.gig_id ?? null },
         });
-        if (calErr) console.error(`offer-action calendar insert failed for ${offer_id}:`, calErr.message);
+        if (!cal.ok) console.error(`offer-action calendar write failed for ${offer_id}`);
         else eventWritten = true;
       }
 
@@ -520,21 +515,17 @@ serve(async (req) => {
         if (candidates.length >= 10) break; // cap LLM spend per sync
       }
 
+      // WO-5: route every candidate through the shared ingest pipeline —
+      // the inline path used to skip the is_offer gate, dedup-before-LLM,
+      // and the new-offer alert that email-ingest/gmail-ingest get.
       let parsed_count = 0, inserted = 0;
       const newOfferIds: string[] = [];
       for (const c of candidates) {
-        const parsed = await parseOfferWithLLM(c.subject, c.snippet, c.from);
         parsed_count++;
-        const { data: ins, error } = await admin.from("gig_offers").upsert({
-          worker_id: profileId,
-          source: "gmail",
-          external_id: c.id,
-          sender: c.from,
-          subject: c.subject,
-          body_excerpt: c.snippet.slice(0, 2000),
-          parsed,
-        }, { onConflict: "worker_id,source,external_id", ignoreDuplicates: true }).select("id");
-        if (!error && ins?.length) { inserted++; newOfferIds.push(ins[0].id); }
+        const r = await ingestOfferCandidate(admin, profileId, {
+          id: c.id, from: c.from, subject: c.subject, snippet: c.snippet,
+        });
+        if (r.inserted && r.id) { inserted++; newOfferIds.push(r.id); }
       }
 
       // Auto-rules: evaluate only freshly inserted offers.

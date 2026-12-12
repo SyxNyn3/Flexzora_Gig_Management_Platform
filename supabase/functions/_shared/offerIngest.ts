@@ -215,6 +215,89 @@ export async function parseOfferWithLLM(subject: string, snippet: string, from: 
   }
 }
 
+/** Parsed call window for an offer — the single source of truth for
+ *  "when is this call and how long": valid call_date → {start, end};
+ *  end = valid end_date strictly after start, else start+8h with
+ *  endEstimated=true. null when there is no usable call_date.
+ *  Shared by calendar writes (WO-6) and conflict checks (WO-7). */
+export function offerCallWindow(
+  parsed: Record<string, unknown>,
+): { start: Date; end: Date; endEstimated: boolean } | null {
+  const rawStart = parsed.call_date ? new Date(String(parsed.call_date)) : null;
+  if (!rawStart || Number.isNaN(rawStart.getTime())) return null;
+  const rawEnd = parsed.end_date ? new Date(String(parsed.end_date)) : null;
+  if (rawEnd && !Number.isNaN(rawEnd.getTime()) && rawEnd > rawStart) {
+    return { start: rawStart, end: rawEnd, endEstimated: false };
+  }
+  return { start: rawStart, end: new Date(rawStart.getTime() + 8 * 3600_000), endEstimated: true };
+}
+
+/** Write (or idempotently update) the calendar_events row for an accepted
+ *  offer. One row per offer — keyed on metadata->>offer_id — so re-accept,
+ *  double-fire and retries converge instead of duplicating. Always stores
+ *  a concrete end_time (start+8h estimated when the offer had none), so
+ *  conflict queries and the board never see end-less rows (WO-6). */
+export async function upsertOfferCalendarEvent(
+  admin: SupabaseClient,
+  profileId: string,
+  offer: { id: string; subject?: string | null; sender?: string | null; gig_id?: string | null },
+  parsed: Record<string, unknown>,
+  opts: { description?: string; metadata?: Record<string, unknown> } = {},
+): Promise<{ ok: boolean; eventId?: string }> {
+  const win = offerCallWindow(parsed);
+  if (!win) return { ok: false };
+
+  const title = `🎪 ${parsed.role ?? "Gig"} — ${parsed.company ?? offer.sender ?? "offer"}`;
+  const description = opts.description ?? "";
+  const baseMeta: Record<string, unknown> = {
+    source: "offer", offer_id: offer.id, ...(opts.metadata ?? {}),
+  };
+
+  const { data: existing } = await admin
+    .from("calendar_events").select("id, metadata")
+    .eq("user_id", profileId).eq("metadata->>offer_id", offer.id)
+    .maybeSingle();
+
+  if (existing) {
+    // Re-accept: refresh the row in place. Merge metadata so flags like
+    // auto_rule/conflict_override survive, and keep end_estimated honest.
+    const merged = {
+      ...((existing.metadata as Record<string, unknown> | null) ?? {}),
+      ...baseMeta,
+    };
+    if (win.endEstimated) merged.end_estimated = true;
+    else delete merged.end_estimated;
+    const { error } = await admin.from("calendar_events").update({
+      title, description,
+      start_time: win.start.toISOString(),
+      end_time: win.end.toISOString(),
+      metadata: merged,
+    }).eq("id", existing.id);
+    if (error) {
+      console.error(`offer calendar update failed for offer ${offer.id}:`, error.message);
+      return { ok: false };
+    }
+    return { ok: true, eventId: existing.id };
+  }
+
+  const { error } = await admin.from("calendar_events").insert({
+    user_id: profileId,
+    title,
+    description,
+    event_type: "gig",
+    start_time: win.start.toISOString(),
+    end_time: win.end.toISOString(),
+    all_day: false,
+    color: "#10B981",
+    metadata: { ...baseMeta, ...(win.endEstimated ? { end_estimated: true } : {}) },
+  });
+  if (error) {
+    console.error(`offer calendar insert failed for offer ${offer.id}:`, error.message);
+    return { ok: false };
+  }
+  return { ok: true };
+}
+
 /** Evaluate a worker's enabled offer_rules against freshly ingested offers.
  *  Matching rules auto-accept / decline / counter; require_no_conflict rules
  *  flag overlapping calls as 'conflict' for manual review instead. */
@@ -254,19 +337,16 @@ export async function applyOfferRules(
     if (!status) continue;
 
     // WO-2: parsed dates are model output (or legacy rows) — never trust
-    // them raw. An unparseable date is treated as absent everywhere
-    // below; without this guard `end.toISOString()` on an Invalid Date
-    // throws RangeError and aborts the whole batch.
-    const rawStart = parsed.call_date ? new Date(String(parsed.call_date)) : null;
-    const start = rawStart && !Number.isNaN(rawStart.getTime()) ? rawStart : null;
-    const rawEnd = parsed.end_date ? new Date(String(parsed.end_date)) : null;
-    const end = rawEnd && !Number.isNaN(rawEnd.getTime()) && start && rawEnd > start ? rawEnd : null;
+    // them raw. offerCallWindow validates and derives the +8h fallback;
+    // an unparseable date yields null (absent) everywhere below, so a
+    // malformed date can no longer throw RangeError mid-batch.
+    const win = offerCallWindow(parsed);
 
     // WO-4: an accept with no usable call date can't be conflict-checked
     // or calendared — deciding it blind is how double-books happen.
     // Park it at 'new' and tell the worker instead. Decline/counter on
     // dateless offers still apply (this gates accepts only).
-    if (status === "accepted" && !start) {
+    if (status === "accepted" && !win) {
       await alertWorker(
         admin, profileId,
         "Offer needs review — no call date",
@@ -277,13 +357,12 @@ export async function applyOfferRules(
     }
 
     // Conflict gate: does the parsed call window overlap a real calendar event?
-    if (rule.require_no_conflict && start) {
-      const winEnd = end ?? new Date(start.getTime() + 8 * 3600_000);
+    if (rule.require_no_conflict && win) {
       const { data: overlap } = await admin
         .from("calendar_events").select("id")
         .eq("user_id", profileId)
-        .lt("start_time", winEnd.toISOString())
-        .or(`end_time.gt.${start.toISOString()},end_time.is.null`)
+        .lt("start_time", win.end.toISOString())
+        .or(`end_time.gt.${win.start.toISOString()},end_time.is.null`)
         .limit(1);
       if (overlap?.length) {
         const { error: conflictErr } = await admin.from("gig_offers").update({
@@ -317,21 +396,16 @@ export async function applyOfferRules(
       continue;
     }
 
-    // Auto-accepted calls land on the calendar (which then pushes to Google).
-    if (status === "accepted" && start) {
-      const { error: calErr } = await admin.from("calendar_events").insert({
-        user_id: profileId,
-        title: `🎪 ${parsed.role ?? "Gig"} — ${parsed.company ?? offer.sender ?? "offer"}`,
+    // Auto-accepted calls land on the calendar (which then pushes to
+    // Google). upsertOfferCalendarEvent stores a concrete end_time and
+    // converges re-accepts onto one row (WO-6).
+    if (status === "accepted" && win) {
+      const cal = await upsertOfferCalendarEvent(admin, profileId, offer, parsed, {
         description: `Auto-accepted by rule "${rule.name}".\n${parsed.location ?? ""}`,
-        event_type: "gig",
-        start_time: start.toISOString(),
-        end_time: end?.toISOString(),
-        all_day: false,
-        color: "#10B981",
-        metadata: { source: "offer", offer_id: offer.id, auto_rule: rule.name },
+        metadata: { auto_rule: rule.name },
       });
-      if (calErr) {
-        console.error(`offer-rules calendar insert failed for offer ${offer.id}:`, calErr.message);
+      if (!cal.ok) {
+        // error already logged inside the helper
       } else {
         // 'converted' = the accept produced a real calendar event — the
         // offer is now on the worker's board, not just decided.
