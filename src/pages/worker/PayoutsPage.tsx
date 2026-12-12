@@ -19,6 +19,7 @@ import ComplianceCard from '@/components/compliance/ComplianceCard';
 import { Download, FileText, Landmark, Zap, Clock, FlaskConical, Loader2, Wallet } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
+import { PageShell, PageHeader, StatGrid } from '@/components/layout/PageShell';
 
 const payoutTone: Record<Payout['status'], string> = {
   queued: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',
@@ -170,27 +171,29 @@ const PayoutsPage: React.FC = () => {
   }, [liveInvoices]);
 
   return (
-    <div className="max-w-5xl mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold">Earnings & payouts</h1>
+    <PageShell className="space-y-6">
+      <PageHeader
+        title={
+          <span className="flex items-center gap-2">
+            Earnings &amp; payouts
             {IS_PAYMENTS_SANDBOX && (
               <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
                 <FlaskConical className="w-3 h-3 mr-1" />
                 Payments sandbox
               </Badge>
             )}
-          </div>
-          <p className="text-sm text-muted-foreground dark:text-muted-foreground">Invoices are generated automatically when a production manager approves your timesheet.</p>
-        </div>
-        <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
-          <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {[thisYear, thisYear - 1, thisYear - 2].map((y) => <SelectItem key={y} value={String(y)}>Tax year {y}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
+          </span>
+        }
+        subtitle="Invoices are generated automatically when a production manager approves your timesheet."
+        actions={
+          <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
+            <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {[thisYear, thisYear - 1, thisYear - 2].map((y) => <SelectItem key={y} value={String(y)}>Tax year {y}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        }
+      />
 
       {connect?.available && (
         <Card>
@@ -224,12 +227,12 @@ const PayoutsPage: React.FC = () => {
 
       <ComplianceCard />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <StatGrid>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground inline-flex items-center gap-1"><Clock className="w-3 h-3" /> Upcoming payouts</p><p className="text-xl font-semibold">{money(upcomingTotal)}</p><p className="text-xs text-muted-foreground">{upcoming.length} in flight</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Paid in {year}</p><p className="text-xl font-semibold">{money(paidThisYear)}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Gross billed (1099 basis)</p><p className="text-xl font-semibold">{money(grossThisYear)}</p><p className="text-xs text-muted-foreground">{money(feesThisYear)} platform fees</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Invoices</p><p className="text-xl font-semibold">{invoices.data.length}</p><div className="mt-1 flex gap-1"><Button size="sm" variant="outline" className="h-7 text-xs" disabled={!invoices.data.length} onClick={() => downloadCsv(invoices.data, year)}><Download className="w-3 h-3 mr-1" /> Export CSV</Button><Button size="sm" variant="outline" className="h-7 text-xs" disabled={!invoices.data.length} onClick={() => downloadStatementPdf(invoices.data, year, profile?.full_name ?? 'Worker', profile?.email)} title="Year-end statement — payer summary + invoice detail"><FileText className="w-3 h-3 mr-1" /> Statement</Button></div></CardContent></Card>
-      </div>
+      </StatGrid>
 
       <Tabs defaultValue="payouts">
         <TabsList>
@@ -301,7 +304,7 @@ const PayoutsPage: React.FC = () => {
           ))}
         </TabsContent>
       </Tabs>
-    </div>
+    </PageShell>
   );
 };
 
