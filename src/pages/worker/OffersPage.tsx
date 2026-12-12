@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
+import WorkRecordClock from '@/components/work/WorkRecordClock';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {
@@ -251,6 +252,11 @@ const OffersPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* WR-5: accepted offers become work_records — the self-mode clock
+          (in/out/mark-done/confirm-hours) lives here until the Booked
+          surface lands. Renders nothing when there are no records. */}
+      {profile?.id && <WorkRecordClock workerId={profile.id} />}
 
       {loading ? (
         <div className="space-y-3">{[1, 2, 3].map((i) => <div key={i} className="h-24 bg-muted animate-pulse rounded-lg" />)}</div>
