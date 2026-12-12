@@ -10,16 +10,20 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { useAuth } from '@/contexts/AuthContext';
 import { useHasCompanyMembership } from '@/hooks/useMarketplace';
-import { Bell, Calendar, DollarSign, LogOut, User, Briefcase, Plus, MessageSquare, Users, CalendarDays, Upload, Sparkles, Megaphone, KanbanSquare, FileDown, AlertTriangle, ShieldCheck, Clock, UserCog, Wallet, FileCheck, Menu, X, Landmark, Store, FileSignature, Plug, Mail, Receipt, Rss } from 'lucide-react';
+import { useLocalStorage, useMediaQuery } from '@/hooks/useLocalStorage';
+import { Bell, Calendar, DollarSign, LogOut, User, Briefcase, Plus, MessageSquare, Users, CalendarDays, Upload, Sparkles, Megaphone, KanbanSquare, FileDown, AlertTriangle, ShieldCheck, Clock, UserCog, Wallet, FileCheck, Menu, X, Landmark, Store, FileSignature, Plug, Mail, Receipt, ChevronDown, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useNotifications } from '@/hooks/useSupabaseQuery';
 import { COPILOT_ENABLED } from '@/lib/copilot/service';
 
 // Left-sidebar navigation for the logged-in app (was a top navbar).
-// Desktop: fixed-width aside, full height, scrollable nav list.
-// Mobile: collapses to a hamburger top bar + slide-over drawer.
+// Desktop: collapsible w-60 sidebar ↔ w-16 icon rail (UI-1), full height.
+// Mobile: hamburger top bar + slide-over drawer (UI-2 mechanics land here).
 // All nav data, gates, and the user menu are unchanged — only the chrome moved.
 
 interface NavItem {
@@ -38,7 +42,7 @@ interface NavSection {
 }
 
 const Navbar: React.FC = () => {
-  const { user, profile, signOut } = useAuth();
+  const { user, profile } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   // UX-7: the bell is a link to /feed — FeedPage is the single inbox and
@@ -50,10 +54,21 @@ const Navbar: React.FC = () => {
   const { data: notifications } = useNotifications(profile?.id);
   const unreadCount = (notifications || []).filter((n) => !n.read).length;
 
-  const handleSignOut = async () => {
-    await signOut();
-    navigate('/auth');
-  };
+  // UI-1: sidebar mode. 'fz:sidebar' stores the user's explicit choice
+  // ('expanded' | 'rail'); null means no preference — then the 768–1024px
+  // tablet band defaults to rail and ≥1024 defaults to expanded. A stored
+  // preference always wins over the band default.
+  const [sidebarPref, setSidebarPref] = useLocalStorage<'expanded' | 'rail' | null>('fz:sidebar', null);
+  const tabletBand = useMediaQuery('(min-width: 768px) and (max-width: 1023px)');
+  const rail = sidebarPref ? sidebarPref === 'rail' : tabletBand;
+  const toggleRail = () => setSidebarPref(rail ? 'expanded' : 'rail');
+
+  // UI-1: per-section open state. Absent key = follow the active route
+  // (auto-open on navigation without writing); an explicit true/false is
+  // the user's stored preference and always wins.
+  const [openSections, setOpenSections] = useLocalStorage<Record<string, boolean>>('fz:nav-open', {});
+  const toggleSection = (label: string, currentlyOpen: boolean) =>
+    setOpenSections((prev) => ({ ...prev, [label]: !currentlyOpen }));
 
   // UX-1: worker nav regrouped 18 flat items → 6 sections. Labels here
   // are the UX-2 destination names (Today / Call offers / Open shifts /
@@ -146,7 +161,11 @@ const Navbar: React.FC = () => {
     return location.pathname.startsWith(item.path);
   };
 
-  const navLink = (item: NavItem, indented: boolean, key: string) => {
+  // --- Renderers -------------------------------------------------------
+  // `railMode` is only ever true for the desktop aside — the mobile
+  // drawer always renders the expanded list.
+
+  const navLinkExpanded = (item: NavItem, indented: boolean, key: string) => {
     const Icon = item.icon;
     const active = isItemActive(item);
     return (
@@ -168,80 +187,137 @@ const Navbar: React.FC = () => {
     );
   };
 
-  const sectionHeader = (label: string, active: boolean, key: string) => (
-    <p
+  // Icon-rail destination: icon-only link, label exposed via Radix
+  // Tooltip on hover AND focus. Active state keeps the primary tint.
+  const navLinkRail = (item: NavItem, key: string, sectionPrefix?: string) => {
+    const Icon = item.icon;
+    const active = isItemActive(item);
+    const label = sectionPrefix ? `${sectionPrefix} · ${item.label}` : item.label;
+    return (
+      <Tooltip key={key}>
+        <TooltipTrigger asChild>
+          <Link
+            to={`${item.path}${item.search ?? ''}`}
+            aria-label={label}
+            className={`flex items-center justify-center w-10 h-10 mx-auto rounded-md transition-colors ${
+              active
+                ? 'text-primary bg-primary/10'
+                : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+            }`}
+          >
+            <Icon className="w-5 h-5" />
+          </Link>
+        </TooltipTrigger>
+        <TooltipContent side="right">{label}</TooltipContent>
+      </Tooltip>
+    );
+  };
+
+  const navLink = (item: NavItem, indented: boolean, key: string, railMode: boolean, sectionPrefix?: string) =>
+    railMode ? navLinkRail(item, key, sectionPrefix) : navLinkExpanded(item, indented, key);
+
+  // Collapsible section header (expanded mode only — rail renders a
+  // divider instead). Real <button> with aria-expanded; the chevron
+  // rotates on open.
+  const sectionToggle = (label: string, anyActive: boolean, open: boolean, key: string) => (
+    <button
       key={key}
-      className={`px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider ${
-        active ? 'text-primary' : 'text-muted-foreground/70'
+      type="button"
+      aria-expanded={open}
+      aria-controls={`nav-section-${key}`}
+      onClick={() => toggleSection(label, open)}
+      className={`w-full flex items-center justify-between px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider transition-colors ${
+        anyActive ? 'text-primary' : 'text-muted-foreground/70 hover:text-foreground'
       }`}
     >
       {label}
-    </p>
+      <ChevronDown className={`w-3 h-3 transition-transform ${open ? '' : '-rotate-90'}`} />
+    </button>
   );
 
-  // Worker shell: six sections, sub-items always visible (indented).
-  // A single-item section (Today) renders the link at header weight —
-  // header and link are the same row per the work order.
-  const workerNavList = (
+  // A thin divider marking a section boundary in rail mode.
+  const railDivider = (key: string) => (
+    <div key={key} className="mx-3 my-2 border-t border-border/60" aria-hidden="true" />
+  );
+
+  const workerNavList = (railMode: boolean) => (
     <>
       {workerNavSections.map((section) => {
         const anyActive = section.items.some(isItemActive);
+        // Effective open: stored preference wins; absent → follow the
+        // active route (auto-open on navigation, no write needed).
+        const open = openSections[section.label] ?? anyActive;
+        if (railMode) {
+          return (
+            <div key={section.label}>
+              {section.label !== 'Today' && railDivider(section.label)}
+              {section.items.map((item) => navLink(item, false, item.path + (item.search ?? ''), true, section.label))}
+            </div>
+          );
+        }
         if (section.items.length === 1) {
           return (
             <div key={section.label} className="pt-2">
-              {navLink(section.items[0], false, section.label)}
+              {navLink(section.items[0], false, section.label, false)}
             </div>
           );
         }
         return (
           <div key={section.label}>
-            {sectionHeader(section.label, anyActive, section.label)}
-            {section.items.map((item) => navLink(item, true, item.path + (item.search ?? '')))}
+            {sectionToggle(section.label, anyActive, open, section.label)}
+            {open && (
+              <div id={`nav-section-${section.label}`} className="space-y-1">
+                {section.items.map((item) => navLink(item, true, item.path + (item.search ?? ''), false))}
+              </div>
+            )}
           </div>
         );
       })}
-      {profile?.role === 'admin' && navLink(waitlistItem, false, 'admin-waitlist')}
+      {profile?.role === 'admin' && navLink(waitlistItem, false, 'admin-waitlist', railMode)}
       {isWorkerSide && isCompanySide && companyGroupItems.length > 0 && (
-        <div>
-          {sectionHeader('Company', companyGroupItems.some(isItemActive), 'company')}
-          {companyGroupItems.map((item) => navLink(item, true, 'co-' + item.path))}
-        </div>
+        railMode ? (
+          <div>
+            {railDivider('company')}
+            {companyGroupItems.map((item) => navLink(item, false, 'co-' + item.path, true, 'Company'))}
+          </div>
+        ) : (
+          <div>
+            {sectionToggle('Company', companyGroupItems.some(isItemActive), openSections['Company'] ?? companyGroupItems.some(isItemActive), 'company')}
+            {(openSections['Company'] ?? companyGroupItems.some(isItemActive)) && (
+              <div id="nav-section-company" className="space-y-1">
+                {companyGroupItems.map((item) => navLink(item, true, 'co-' + item.path, false))}
+              </div>
+            )}
+          </div>
+        )
       )}
     </>
   );
 
-  // Company-only shell: the flat 17-item list, unchanged destinations.
-  const companyNavList = (
+  // Company-only shell: the flat list, unchanged destinations. Rail mode
+  // shows icons with tooltips; expanded shows the flat list as before.
+  const companyNavList = (railMode: boolean) => (
     <>
-      {companyNavItems.map((item) => navLink(item, false, item.path))}
-      {profile?.role === 'admin' && navLink(waitlistItem, false, 'admin-waitlist')}
+      {companyNavItems.map((item) => navLink(item, false, item.path, railMode))}
+      {profile?.role === 'admin' && navLink(waitlistItem, false, 'admin-waitlist', railMode)}
     </>
   );
 
-  const navList = (
-    <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-      {isWorkerSide ? workerNavList : companyNavList}
+  const navList = (railMode: boolean) => (
+    <nav className={`flex-1 overflow-y-auto px-3 py-4 ${railMode ? 'space-y-1' : 'space-y-1'}`}>
+      {isWorkerSide ? workerNavList(railMode) : companyNavList(railMode)}
     </nav>
   );
 
-  // Shared footer block: notifications + account menu. Rendered at the
-  // bottom of the sidebar on desktop and the drawer on mobile.
-  const footer = user ? (
+  // Shared footer block. Expanded: labeled rows. Rail: icons only with
+  // tooltips; the account avatar doubles as the menu trigger (footer
+  // icons only + account avatar only per UI-1 spec — exactly one Feed
+  // entry, the badged button, in both modes).
+  const footerExpanded = (
     <div className="border-t border-border/60 p-3 space-y-2">
       {/* UX-1 footer destinations: Feed (bell → /feed lands in UX-7),
-          Profile & settings, Integrations. */}
-      <Link
-        to="/feed"
-        onClick={() => setMobileOpen(false)}
-        className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-          location.pathname === '/feed'
-            ? 'text-primary bg-primary/10'
-            : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-        }`}
-      >
-        <Rss className="w-4 h-4 shrink-0" />
-        <span>Feed</span>
-      </Link>
+          Profile & settings, Integrations. UI-2 deduped the Feed rows —
+          the badged button below is the single Feed entry. */}
       <Link
         to="/profile"
         onClick={() => setMobileOpen(false)}
@@ -282,51 +358,58 @@ const Navbar: React.FC = () => {
           )}
         </Button>
       </div>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button className="w-full flex items-center gap-3 px-2 py-2 rounded-md hover:bg-accent transition-colors text-left">
-            <Avatar className="h-8 w-8">
-              <AvatarImage src={profile?.avatar_url || ''} alt={profile?.full_name || ''} />
-              <AvatarFallback>
-                {profile?.full_name?.split(' ').map(n => n[0]).join('') || 'U'}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium truncate">{profile?.full_name}</p>
-              <p className="text-xs text-muted-foreground truncate">{profile?.email}</p>
-            </div>
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-56" align="start" forceMount>
-          <DropdownMenuLabel className="font-normal">
-            <div className="flex flex-col space-y-1">
-              <p className="text-sm font-medium leading-none">{profile?.full_name}</p>
-              <p className="text-xs leading-none text-muted-foreground">{profile?.email}</p>
-              <Badge variant="outline" className="w-fit mt-1">
-                {profile?.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : 'User'}
-              </Badge>
-            </div>
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => navigate('/profile')}>
-            <User className="mr-2 h-4 w-4" />
-            <span>Profile &amp; settings</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => navigate('/calendar')}>
-            <Calendar className="mr-2 h-4 w-4" />
-            <span>Calendar</span>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={handleSignOut}>
-            <LogOut className="mr-2 h-4 w-4" />
-            <span>Log out</span>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <AccountMenu railMode={false} />
     </div>
-  ) : null;
+  );
+
+  const footerRail = (
+    <div className="border-t border-border/60 p-2 space-y-1">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-label="Feed"
+            onClick={() => navigate('/feed')}
+            className={`relative flex items-center justify-center w-10 h-10 mx-auto rounded-md transition-colors ${
+              location.pathname === '/feed'
+                ? 'text-primary bg-primary/10'
+                : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+            }`}
+          >
+            <Bell className="w-5 h-5" />
+            {unreadCount > 0 && (
+              <Badge className="absolute top-1 right-1 h-4 min-w-4 rounded-full px-0.5 text-[10px] bg-primary">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </Badge>
+            )}
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="right">Feed{unreadCount > 0 ? ` (${unreadCount} unread)` : ''}</TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Link
+            to="/integrations"
+            aria-label="Integrations"
+            className={`flex items-center justify-center w-10 h-10 mx-auto rounded-md transition-colors ${
+              location.pathname.startsWith('/integrations')
+                ? 'text-primary bg-primary/10'
+                : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+            }`}
+          >
+            <Plug className="w-5 h-5" />
+          </Link>
+        </TooltipTrigger>
+        <TooltipContent side="right">Integrations</TooltipContent>
+      </Tooltip>
+      <AccountMenu railMode />
+    </div>
+  );
+
+  const footer = user ? (rail ? footerRail : footerExpanded) : null;
 
   return (
+    <TooltipProvider delayDuration={200}>
     <>
       {/* Mobile top bar — fixed overlay (the flex row would otherwise treat
           it as a sidebar sibling). Main content pads below it via Layout. */}
@@ -350,7 +433,7 @@ const Navbar: React.FC = () => {
                   <Plus className="w-4 h-4" />
                 </Button>
               )}
-              <Button variant="ghost" size="sm" className="relative" onClick={() => navigate('/feed')}>
+              <Button variant="ghost" size="sm" className="relative" onClick={() => navigate('/feed')} aria-label="Feed">
                 <Bell className="w-5 h-5" />
                 {unreadCount > 0 && (
                   <Badge className="absolute -top-1 -right-1 h-5 min-w-5 rounded-full px-1 text-xs bg-primary">
@@ -363,11 +446,13 @@ const Navbar: React.FC = () => {
         </div>
       </div>
 
-      {/* Mobile drawer overlay */}
+      {/* Mobile drawer overlay — UI-2 mechanics (animation, Escape,
+          scroll-lock, focus management) land in the next commit; the
+          structure below already renders the same grouped nav. */}
       {mobileOpen && (
         <div className="md:hidden fixed inset-0 z-50 bg-black/60" onClick={() => setMobileOpen(false)}>
           <aside
-            className="glass absolute left-0 top-0 h-full w-72 flex flex-col"
+            className="glass absolute left-0 top-0 h-full w-72 max-w-[85vw] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between h-14 px-4 border-b border-border/60">
@@ -381,8 +466,8 @@ const Navbar: React.FC = () => {
                 <X className="w-5 h-5" />
               </Button>
             </div>
-            {user && navList}
-            {user ? footer : (
+            {user && navList(false)}
+            {user ? footerExpanded : (
               <div className="border-t border-border/60 p-3 space-y-2">
                 <Button variant="outline" className="w-full" onClick={() => { setMobileOpen(false); navigate('/auth'); }}>
                   Sign In
@@ -396,33 +481,60 @@ const Navbar: React.FC = () => {
         </div>
       )}
 
-      {/* Desktop sidebar */}
-      <aside className="glass hidden md:flex flex-col w-60 shrink-0 sticky top-0 h-screen">
-        <div className="flex items-center justify-between h-16 px-4 border-b border-border/60">
-          <Link to="/dashboard" className="flex items-center space-x-3">
-            <div className="w-8 h-8 bg-gradient-to-br from-zinc-500 to-zinc-900 rounded-lg flex items-center justify-center">
+      {/* Desktop sidebar — w-60 expanded ↔ w-16 icon rail (UI-1). */}
+      <aside className={`glass hidden md:flex flex-col shrink-0 sticky top-0 h-screen transition-[width] duration-200 ${rail ? 'w-16' : 'w-60'}`}>
+        <div className={`flex items-center border-b border-border/60 h-16 ${rail ? 'justify-center px-2' : 'justify-between px-4'}`}>
+          {rail ? (
+            <Link to="/dashboard" aria-label="Flexzora dashboard" className="w-8 h-8 bg-gradient-to-br from-zinc-500 to-zinc-900 rounded-lg flex items-center justify-center shrink-0">
               <span className="text-white font-bold text-lg">F</span>
-            </div>
-            <span className="text-xl font-bold text-foreground">Flex<span className="text-amber-400">zora</span></span>
-          </Link>
-          {isCompanySide && user && (
-            <Button
-              size="sm"
-              onClick={() => navigate('/gigs/create')}
-              className="bg-gradient-to-r from-blue-600 to-amber-400"
-            >
-              <Plus className="w-4 h-4 mr-1" />
-              Gig
-            </Button>
+            </Link>
+          ) : (
+            <>
+              <Link to="/dashboard" className="flex items-center space-x-3">
+                <div className="w-8 h-8 bg-gradient-to-br from-zinc-500 to-zinc-900 rounded-lg flex items-center justify-center">
+                  <span className="text-white font-bold text-lg">F</span>
+                </div>
+                <span className="text-xl font-bold text-foreground">Flex<span className="text-amber-400">zora</span></span>
+              </Link>
+              {isCompanySide && user && (
+                <Button
+                  size="sm"
+                  onClick={() => navigate('/gigs/create')}
+                  className="bg-gradient-to-r from-blue-600 to-amber-400"
+                >
+                  <Plus className="w-4 h-4 mr-1" />
+                  Gig
+                </Button>
+              )}
+            </>
           )}
         </div>
 
         {user && (
           <>
-            {navList}
+            {navList(rail)}
             {footer}
           </>
         )}
+
+        {/* Rail/expanded toggle — reachable and labeled in both states. */}
+        <div className={`border-t border-border/60 p-2 ${rail ? 'flex justify-center' : ''}`}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={toggleRail}
+                aria-label={rail ? 'Expand sidebar' : 'Collapse sidebar'}
+                className={rail ? 'w-10 h-10 px-0' : 'w-full justify-start'}
+              >
+                {rail ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-4 h-4 mr-2" />}
+                {!rail && <span>Collapse</span>}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right">{rail ? 'Expand sidebar' : 'Collapse sidebar'}</TooltipContent>
+          </Tooltip>
+        </div>
 
         {!user && (
           <div className="p-3 space-y-2 mt-auto">
@@ -437,6 +549,72 @@ const Navbar: React.FC = () => {
       </aside>
 
     </>
+    </TooltipProvider>
+  );
+};
+
+// Account dropdown — extracted so the rail can render the avatar-only
+// trigger while expanded keeps the full name/email row. Same menu items.
+const AccountMenu: React.FC<{ railMode: boolean }> = ({ railMode }) => {
+  const { profile, signOut } = useAuth();
+  const navigate = useNavigate();
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/auth');
+  };
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        {railMode ? (
+          <button className="w-10 h-10 mx-auto rounded-md hover:bg-accent transition-colors flex items-center justify-center" aria-label="Account menu">
+            <Avatar className="h-8 w-8">
+              <AvatarImage src={profile?.avatar_url || ''} alt={profile?.full_name || ''} />
+              <AvatarFallback>
+                {profile?.full_name?.split(' ').map(n => n[0]).join('') || 'U'}
+              </AvatarFallback>
+            </Avatar>
+          </button>
+        ) : (
+          <button className="w-full flex items-center gap-3 px-2 py-2 rounded-md hover:bg-accent transition-colors text-left">
+            <Avatar className="h-8 w-8">
+              <AvatarImage src={profile?.avatar_url || ''} alt={profile?.full_name || ''} />
+              <AvatarFallback>
+                {profile?.full_name?.split(' ').map(n => n[0]).join('') || 'U'}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium truncate">{profile?.full_name}</p>
+              <p className="text-xs text-muted-foreground truncate">{profile?.email}</p>
+            </div>
+          </button>
+        )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-56" align="start" forceMount>
+        <DropdownMenuLabel className="font-normal">
+          <div className="flex flex-col space-y-1">
+            <p className="text-sm font-medium leading-none">{profile?.full_name}</p>
+            <p className="text-xs leading-none text-muted-foreground">{profile?.email}</p>
+            <Badge variant="outline" className="w-fit mt-1">
+              {profile?.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : 'User'}
+            </Badge>
+          </div>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => navigate('/profile')}>
+          <User className="mr-2 h-4 w-4" />
+          <span>Profile &amp; settings</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => navigate('/calendar')}>
+          <Calendar className="mr-2 h-4 w-4" />
+          <span>Calendar</span>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={handleSignOut}>
+          <LogOut className="mr-2 h-4 w-4" />
+          <span>Log out</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };
 
