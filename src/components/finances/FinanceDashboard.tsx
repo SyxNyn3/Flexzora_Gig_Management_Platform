@@ -18,6 +18,7 @@ import { DollarSign, TrendingUp, CircleAlert as AlertCircle, CreditCard } from '
 import { format, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 import { toast } from 'sonner';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
+import { PageShell, PageHeader, StatGrid } from '@/components/layout/PageShell';
 
 interface FinanceStats {
   totalEarnings: number;
@@ -181,7 +182,7 @@ const FinanceDashboard: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageShell width="wide">
         {/* Header skeleton */}
         <div className="mb-8 flex justify-between items-start">
           <div>
@@ -212,27 +213,22 @@ const FinanceDashboard: React.FC = () => {
           <Skeleton className="h-10 w-full mb-4" />
           <Skeleton className="h-96" />
         </div>
-      </div>
+      </PageShell>
     );
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <PageShell width="wide">
       {/* Header */}
-      <div className="mb-8 flex justify-between items-start">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Money overview</h1>
-          <p className="text-muted-foreground mt-2">
-            Track your earnings, expenses, and financial performance
-          </p>
-        </div>
-        <div className="flex space-x-2">
-          <InvoiceGenerator />
-        </div>
-      </div>
+      <PageHeader
+        className="mb-8"
+        title="Money overview"
+        subtitle="Track your earnings, expenses, and financial performance"
+        actions={<InvoiceGenerator />}
+      />
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <StatGrid className="mb-8">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Earnings</CardTitle>
@@ -284,7 +280,7 @@ const FinanceDashboard: React.FC = () => {
             </p>
           </CardContent>
         </Card>
-      </div>
+      </StatGrid>
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
@@ -432,7 +428,7 @@ const FinanceDashboard: React.FC = () => {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </PageShell>
   );
 };
 
