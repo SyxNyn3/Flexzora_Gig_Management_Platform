@@ -32,9 +32,9 @@ const ReviewStars: React.FC<ReviewStarsProps> = ({
           key={i}
           className={`${starSize} ${
             i < Math.floor(rating) 
-              ? 'text-yellow-400 fill-yellow-400' 
+              ? 'text-warning fill-warning' 
               : i < rating 
-                ? 'text-yellow-400 fill-yellow-400 opacity-50' 
+                ? 'text-warning fill-warning opacity-50' 
                 : 'text-muted-foreground'
           }`}
         />

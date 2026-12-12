@@ -240,7 +240,7 @@ const Navbar: React.FC = () => {
         } ${
           active
             ? 'text-primary bg-primary/10'
-            : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+            : 'text-muted-foreground hover:text-foreground hover:bg-accent/90'
         }`}
       >
         <Icon className="w-4 h-4 shrink-0" />
@@ -264,7 +264,7 @@ const Navbar: React.FC = () => {
             className={`flex items-center justify-center w-10 h-10 mx-auto rounded-md transition-colors ${
               active
                 ? 'text-primary bg-primary/10'
-                : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                : 'text-muted-foreground hover:text-foreground hover:bg-accent/90'
             }`}
           >
             <Icon className="w-5 h-5" />
@@ -392,7 +392,7 @@ const Navbar: React.FC = () => {
         } ${
           location.pathname === '/profile'
             ? 'text-primary bg-primary/10'
-            : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+            : 'text-muted-foreground hover:text-foreground hover:bg-accent/90'
         }`}
       >
         <User className="w-4 h-4 shrink-0" />
@@ -406,7 +406,7 @@ const Navbar: React.FC = () => {
         } ${
           location.pathname.startsWith('/integrations')
             ? 'text-primary bg-primary/10'
-            : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+            : 'text-muted-foreground hover:text-foreground hover:bg-accent/90'
         }`}
       >
         <Plug className="w-4 h-4 shrink-0" />
@@ -453,7 +453,7 @@ const Navbar: React.FC = () => {
             className={`relative flex items-center justify-center w-10 h-10 mx-auto rounded-md transition-colors ${
               location.pathname === '/feed'
                 ? 'text-primary bg-primary/10'
-                : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                : 'text-muted-foreground hover:text-foreground hover:bg-accent/90'
             }`}
           >
             <Bell className="w-5 h-5" />
@@ -474,7 +474,7 @@ const Navbar: React.FC = () => {
             className={`flex items-center justify-center w-10 h-10 mx-auto rounded-md transition-colors ${
               location.pathname.startsWith('/integrations')
                 ? 'text-primary bg-primary/10'
-                : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                : 'text-muted-foreground hover:text-foreground hover:bg-accent/90'
             }`}
           >
             <Plug className="w-5 h-5" />
@@ -489,7 +489,7 @@ const Navbar: React.FC = () => {
             type="button"
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            className="flex items-center justify-center w-10 h-10 mx-auto rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+            className="flex items-center justify-center w-10 h-10 mx-auto rounded-md text-muted-foreground hover:text-foreground hover:bg-accent/90 transition-colors"
           >
             {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
           </button>
@@ -682,7 +682,7 @@ const AccountMenu: React.FC<{ railMode: boolean; inDrawer?: boolean }> = ({ rail
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         {railMode ? (
-          <button className="w-10 h-10 mx-auto rounded-md hover:bg-accent transition-colors flex items-center justify-center" aria-label="Account menu">
+          <button className="w-10 h-10 mx-auto rounded-md hover:bg-accent/90 transition-colors flex items-center justify-center" aria-label="Account menu">
             <Avatar className="h-8 w-8">
               <AvatarImage src={profile?.avatar_url || ''} alt={profile?.full_name || ''} />
               <AvatarFallback>
@@ -691,7 +691,7 @@ const AccountMenu: React.FC<{ railMode: boolean; inDrawer?: boolean }> = ({ rail
             </Avatar>
           </button>
         ) : (
-          <button className={`w-full flex items-center gap-3 px-2 py-2 rounded-md hover:bg-accent transition-colors text-left ${inDrawer ? 'min-h-[44px]' : ''}`}>
+          <button className={`w-full flex items-center gap-3 px-2 py-2 rounded-md hover:bg-accent/90 transition-colors text-left ${inDrawer ? 'min-h-[44px]' : ''}`}>
             <Avatar className="h-8 w-8">
               <AvatarImage src={profile?.avatar_url || ''} alt={profile?.full_name || ''} />
               <AvatarFallback>

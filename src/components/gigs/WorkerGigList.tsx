@@ -150,9 +150,9 @@ const WorkerGigList: React.FC = () => {
 
   const getUrgencyColor = (urgency: string) => {
     switch (urgency) {
-      case 'high': return 'bg-destructive/10 text-red-800 border-destructive/30';
-      case 'medium': return 'bg-amber-500/10 text-yellow-800 border-yellow-200';
-      case 'low': return 'bg-emerald-500/10 text-green-800 border-emerald-500/30';
+      case 'high': return 'bg-destructive/10 text-destructive border-destructive/30';
+      case 'medium': return 'bg-primary/10 text-warning border-warning';
+      case 'low': return 'bg-success/10 text-success border-success/30';
       default: return 'bg-muted text-foreground border-border';
     }
   };
@@ -267,7 +267,7 @@ const WorkerGigList: React.FC = () => {
                     className={`w-full flex items-center justify-between p-3 rounded-lg text-left transition-colors ${
                       selectedCategory === category.id
                         ? 'bg-primary/10 text-primary border border-primary/30'
-                        : 'hover:bg-accent'
+                        : 'hover:bg-accent/90'
                     }`}
                   >
                     <span className="font-medium">{category.name}</span>
@@ -291,7 +291,7 @@ const WorkerGigList: React.FC = () => {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">Response Rate</span>
-                  <span className="font-semibold text-emerald-500">
+                  <span className="font-semibold text-success">
                     {appStats.sent > 0 ? `${Math.round((appStats.responded / appStats.sent) * 100)}%` : '—'}
                   </span>
                 </div>
@@ -299,7 +299,7 @@ const WorkerGigList: React.FC = () => {
                   <span className="text-sm text-muted-foreground">Avg. Rating</span>
                   <div className="flex items-center">
                     <span className="font-semibold mr-1">{profile?.average_rating || 0}</span>
-                    <Star className="h-4 w-4 text-yellow-500 fill-current" />
+                    <Star className="h-4 w-4 text-warning fill-current" />
                   </div>
                 </div>
                 <div className="flex items-center justify-between">
@@ -342,7 +342,7 @@ const WorkerGigList: React.FC = () => {
               {filteredGigs.map((gig) => (
                 <Card 
                   key={gig.id} 
-                  className="hover:shadow-lg transition-all duration-200 cursor-pointer border-l-4 border-l-transparent hover:border-l-blue-500"
+                  className="hover:shadow-lg transition-all duration-200 cursor-pointer border-l-4 border-l-transparent hover:border-l-secondary"
                   onClick={() => navigate(`/gigs/${gig.id}`)}
                 >
                   <CardContent className="p-6">
@@ -359,7 +359,7 @@ const WorkerGigList: React.FC = () => {
                                 <p className="text-muted-foreground">{gig.company.name}</p>
                                 {gig.verified && (
                                   <Badge variant="outline" className="text-xs">
-                                    <Star className="h-3 w-3 mr-1 text-yellow-500 fill-current" />
+                                    <Star className="h-3 w-3 mr-1 text-warning fill-current" />
                                     Verified
                                   </Badge>
                                 )}

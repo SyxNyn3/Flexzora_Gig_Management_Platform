@@ -62,7 +62,7 @@ const CompanySetupPage: React.FC = () => {
       <div className="max-w-lg mx-auto px-4 py-16">
         <Card>
           <CardContent className="p-8 text-center space-y-4">
-            <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto" />
+            <CheckCircle2 className="w-12 h-12 text-success mx-auto" />
             <h1 className="text-2xl font-bold">You're in</h1>
             <p className="text-muted-foreground">
               {form.name} is set up. Next: create your first event, post a call,

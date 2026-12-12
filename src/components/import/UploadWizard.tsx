@@ -309,7 +309,7 @@ const UploadWizard: React.FC<Props> = ({ openJobId, onCloseJob, onJobsChanged })
             }}
           />
           <div className="flex justify-end">
-            <Button onClick={startReview} disabled={creatingJob || Object.keys(mapping).length === 0} className="bg-gradient-to-r from-blue-600 to-amber-400">
+            <Button onClick={startReview} disabled={creatingJob || Object.keys(mapping).length === 0} className="bg-gradient-to-r from-secondary to-primary">
               {creatingJob ? 'Preparing…' : `Review ${parsed.rows.length} rows`}
             </Button>
           </div>
@@ -322,7 +322,7 @@ const UploadWizard: React.FC<Props> = ({ openJobId, onCloseJob, onJobsChanged })
             <div className="flex items-center gap-3">
               <h3 className="font-medium">{fileName}</h3>
               <Badge variant="outline">{target.label}</Badge>
-              {job?.status === 'committed' && <Badge className="bg-emerald-600">Imported</Badge>}
+              {job?.status === 'committed' && <Badge className="bg-success">Imported</Badge>}
             </div>
             <Button variant="ghost" size="sm" onClick={reset}>
               <RotateCcw className="w-3.5 h-3.5 mr-1" /> New import

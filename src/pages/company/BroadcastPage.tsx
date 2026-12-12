@@ -318,7 +318,7 @@ const BroadcastPage: React.FC = () => {
                       <TableCell>{b.recipient_count}</TableCell>
                       <TableCell className="text-xs">{b.sent_at ? format(parseISO(b.sent_at), 'MMM d, h:mm a') : '—'}</TableCell>
                       <TableCell>
-                        <Badge className={b.status === 'sent' ? 'bg-green-600' : b.status === 'failed' ? 'bg-red-600' : 'bg-zinc-500'}>
+                        <Badge className={b.status === 'sent' ? 'bg-success' : b.status === 'failed' ? 'bg-destructive' : 'bg-muted'}>
                           {b.status}
                         </Badge>
                       </TableCell>
@@ -334,7 +334,7 @@ const BroadcastPage: React.FC = () => {
                                 <Badge variant="outline" className="text-[10px]">{r.channel}</Badge>
                                 <Badge
                                   variant="outline"
-                                  className={`text-[10px] ${r.status === 'sent' ? 'border-green-600 text-green-600' : r.status === 'failed' ? 'border-red-600 text-red-600' : ''}`}
+                                  className={`text-[10px] ${r.status === 'sent' ? 'border-success text-success' : r.status === 'failed' ? 'border-destructive text-destructive' : ''}`}
                                 >
                                   {r.status}
                                 </Badge>

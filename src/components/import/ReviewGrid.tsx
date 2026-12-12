@@ -15,8 +15,8 @@ const MAX_RENDERED = 200;
 
 const STATUS_META: Record<ImportRowStatus, { label: string; icon: React.ReactNode; tone: string }> = {
   pending: { label: 'pending', icon: <MinusCircle className="w-3.5 h-3.5" />, tone: 'text-muted-foreground' },
-  ready: { label: 'ready', icon: <CheckCircle2 className="w-3.5 h-3.5" />, tone: 'text-emerald-600 dark:text-emerald-400' },
-  warning: { label: 'warning', icon: <AlertTriangle className="w-3.5 h-3.5" />, tone: 'text-amber-600 dark:text-amber-400' },
+  ready: { label: 'ready', icon: <CheckCircle2 className="w-3.5 h-3.5" />, tone: 'text-success' },
+  warning: { label: 'warning', icon: <AlertTriangle className="w-3.5 h-3.5" />, tone: 'text-primary' },
   error: { label: 'error', icon: <XCircle className="w-3.5 h-3.5" />, tone: 'text-destructive' },
   skipped: { label: 'skipped', icon: <MinusCircle className="w-3.5 h-3.5" />, tone: 'text-muted-foreground' },
   imported: { label: 'imported', icon: <CheckCircle2 className="w-3.5 h-3.5" />, tone: 'text-primary' },
@@ -111,7 +111,7 @@ const ReviewGrid: React.FC<Props> = ({ target, rows, committed, committing, onRo
             {!committed && (
               <Button
                 size="sm"
-                className="h-8 gap-1.5 bg-gradient-to-r from-blue-600 to-amber-400"
+                className="h-8 gap-1.5 bg-gradient-to-r from-secondary to-primary"
                 disabled={importable + warnings === 0 || committing}
                 onClick={onCommit}
               >
@@ -124,7 +124,7 @@ const ReviewGrid: React.FC<Props> = ({ target, rows, committed, committing, onRo
                 )}
               </Button>
             )}
-            {committed && <Badge className="bg-emerald-600">Committed</Badge>}
+            {committed && <Badge className="bg-success">Committed</Badge>}
           </div>
         </div>
 

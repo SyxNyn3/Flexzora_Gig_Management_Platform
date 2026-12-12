@@ -130,9 +130,9 @@ const ConflictDetection: React.FC<ConflictDetectionProps> = ({
 
   const getSeverityColor = (severity: string) => {
     switch (severity) {
-      case 'critical': return 'bg-destructive/10 text-red-800 border-destructive/30';
-      case 'high': return 'bg-orange-100 text-orange-800 border-orange-200';
-      case 'medium': return 'bg-amber-500/10 text-yellow-800 border-yellow-200';
+      case 'critical': return 'bg-destructive/10 text-destructive border-destructive/30';
+      case 'high': return 'bg-primary text-primary border-primary';
+      case 'medium': return 'bg-primary/10 text-warning border-warning';
       case 'low': return 'bg-primary/10 text-primary border-primary/30';
       default: return 'bg-muted text-foreground border-border';
     }
@@ -140,10 +140,10 @@ const ConflictDetection: React.FC<ConflictDetectionProps> = ({
 
   const getConflictIcon = (type: string) => {
     switch (type) {
-      case 'overlap': return <XCircle className="h-5 w-5 text-red-500" />;
-      case 'travel_time': return <Clock className="h-5 w-5 text-yellow-500" />;
-      case 'back_to_back': return <Info className="h-5 w-5 text-blue-500" />;
-      default: return <AlertTriangle className="h-5 w-5 text-orange-500" />;
+      case 'overlap': return <XCircle className="h-5 w-5 text-destructive" />;
+      case 'travel_time': return <Clock className="h-5 w-5 text-warning" />;
+      case 'back_to_back': return <Info className="h-5 w-5 text-secondary" />;
+      default: return <AlertTriangle className="h-5 w-5 text-primary" />;
     }
   };
 
@@ -207,10 +207,10 @@ const ConflictDetection: React.FC<ConflictDetectionProps> = ({
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center">
-              <CheckCircle className="h-8 w-8 text-emerald-500" />
+              <CheckCircle className="h-8 w-8 text-success" />
               <div className="ml-4">
                 <p className="text-sm font-medium text-muted-foreground">Auto-Resolvable</p>
-                <p className="text-2xl font-bold text-emerald-500">
+                <p className="text-2xl font-bold text-success">
                   {conflicts.filter(c => c.auto_resolvable).length}
                 </p>
               </div>
@@ -221,10 +221,10 @@ const ConflictDetection: React.FC<ConflictDetectionProps> = ({
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center">
-              <XCircle className="h-8 w-8 text-orange-600" />
+              <XCircle className="h-8 w-8 text-primary" />
               <div className="ml-4">
                 <p className="text-sm font-medium text-muted-foreground">Needs Attention</p>
-                <p className="text-2xl font-bold text-orange-600">
+                <p className="text-2xl font-bold text-primary">
                   {conflicts.filter(c => !c.auto_resolvable).length}
                 </p>
               </div>
@@ -237,7 +237,7 @@ const ConflictDetection: React.FC<ConflictDetectionProps> = ({
       {conflicts.length > 0 ? (
         <div className="space-y-4">
           {conflicts.map((conflict) => (
-            <Card key={conflict.id} className="border-l-4 border-l-orange-400">
+            <Card key={conflict.id} className="border-l-4 border-l-warning">
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div className="flex items-start space-x-3">
@@ -259,7 +259,7 @@ const ConflictDetection: React.FC<ConflictDetectionProps> = ({
                 <div className="space-y-4">
                   {/* Current Gig Info */}
                   <div className="bg-primary/10 p-4 rounded-lg">
-                    <h4 className="font-medium text-blue-900 mb-2">Current Gig</h4>
+                    <h4 className="font-medium text-secondary mb-2">Current Gig</h4>
                     <div className="space-y-1 text-sm text-primary">
                       <div className="flex items-center">
                         <Calendar className="h-4 w-4 mr-2" />
@@ -282,7 +282,7 @@ const ConflictDetection: React.FC<ConflictDetectionProps> = ({
                         <div key={gig.id} className="bg-destructive/10 p-3 rounded-lg">
                           <div className="flex items-center justify-between">
                             <div>
-                              <h5 className="font-medium text-red-900">{gig.title}</h5>
+                              <h5 className="font-medium text-destructive">{gig.title}</h5>
                               <p className="text-sm text-destructive">{gig.company}</p>
                               <div className="flex items-center space-x-4 mt-1 text-xs text-destructive">
                                 <span>{format(parseISO(gig.start_date), 'MMM d, h:mm a')} - {format(parseISO(gig.end_date), 'h:mm a')}</span>
@@ -315,7 +315,7 @@ const ConflictDetection: React.FC<ConflictDetectionProps> = ({
                       <Button 
                         size="sm" 
                         onClick={() => resolveConflict(conflict.id, 'accept')}
-                        className="bg-green-600 hover:bg-green-700"
+                        className="bg-success hover:bg-success/90"
                       >
                         <CheckCircle className="h-4 w-4 mr-1" />
                         Auto-Resolve
@@ -347,7 +347,7 @@ const ConflictDetection: React.FC<ConflictDetectionProps> = ({
       ) : (
         <Card>
           <CardContent className="text-center py-12">
-            <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
+            <CheckCircle className="h-12 w-12 text-success mx-auto mb-4" />
             <h3 className="text-lg font-medium text-foreground mb-2">No Conflicts Detected</h3>
             <p className="text-muted-foreground">
               All workers are available for this gig with no scheduling conflicts.

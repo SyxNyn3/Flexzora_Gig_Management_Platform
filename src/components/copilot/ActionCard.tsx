@@ -36,7 +36,7 @@ const ActionCard: React.FC<Props> = ({ action, busy, onConfirm, onDismiss, onCop
       <div className="flex items-center gap-2">
         {action.kind === 'save_doc' ? <FileText className="w-4 h-4 text-primary" /> : <Megaphone className="w-4 h-4 text-primary" />}
         <span className="text-sm font-medium">{action.label}</span>
-        {isDone && <Badge className="bg-green-600 text-xs">done{action.note ? ` — ${action.note}` : ''}</Badge>}
+        {isDone && <Badge className="bg-success text-xs">done{action.note ? ` — ${action.note}` : ''}</Badge>}
         {isDismissed && <Badge variant="outline" className="text-xs">dismissed</Badge>}
       </div>
 

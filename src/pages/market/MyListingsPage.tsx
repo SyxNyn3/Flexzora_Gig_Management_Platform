@@ -17,8 +17,8 @@ import { Package, Plus, Trash2 } from 'lucide-react';
 // terminal and managed through orders.
 
 const statusBadge = (s: MarketListing['status']) =>
-  s === 'active' ? 'bg-green-500/15 text-green-600 border-green-500/30'
-  : s === 'sold' ? 'bg-blue-500/15 text-blue-600 border-blue-500/30'
+  s === 'active' ? 'bg-success/15 text-success border-success/30'
+  : s === 'sold' ? 'bg-secondary/15 text-secondary border-secondary/30'
   : 'bg-muted text-muted-foreground border-border';
 
 const MyListingsPage: React.FC = () => {

@@ -14,12 +14,12 @@ interface Props {
 // the W-9 badge — their pay will be held at release.
 const state = (r: PayoutReadiness) => {
   if (r.w9_status !== 'approved') {
-    return { label: 'W-9 needed', cls: 'bg-red-500/15 text-destructive dark:text-red-400 border-red-500/30', Icon: FileWarning };
+    return { label: 'W-9 needed', cls: 'bg-destructive/15 text-destructive border-destructive/30', Icon: FileWarning };
   }
   if (r.payouts_enabled) {
-    return { label: 'Ready to pay', cls: 'bg-green-500/15 text-emerald-500 dark:text-emerald-400 border-green-500/30', Icon: Banknote };
+    return { label: 'Ready to pay', cls: 'bg-success/15 text-success border-success/30', Icon: Banknote };
   }
-  return { label: 'Payout setup in progress', cls: 'bg-amber-500/10 text-amber-800 border-amber-500/30', Icon: Clock };
+  return { label: 'Payout setup in progress', cls: 'bg-primary/10 text-primary border-primary/30', Icon: Clock };
 };
 
 const PaymentReadyBadge: React.FC<Props> = ({ readiness, size = 'md' }) => {

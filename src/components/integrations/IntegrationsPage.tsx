@@ -132,13 +132,13 @@ const IntegrationsPage: React.FC = () => {
           shared card renders here so workers can set it up from any
           surface, not just the Calls page. */}
       <h2 className="text-lg font-semibold mb-3">Email forwarding</h2>
-      <ForwardingCard className="mb-8 border-amber-400/30" />
+      <ForwardingCard className="mb-8 border-primary/30" />
 
       <Card className="mb-6 border-primary/30">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             Connected apps
-            {connectedCount > 0 && <CheckCircle2 className="h-5 w-5 text-emerald-500" />}
+            {connectedCount > 0 && <CheckCircle2 className="h-5 w-5 text-success" />}
           </CardTitle>
           <CardDescription>
             {checking
@@ -167,7 +167,7 @@ const IntegrationsPage: React.FC = () => {
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-sm flex items-center gap-1.5">
                       {name}
-                      {isConnected && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
+                      {isConnected && <CheckCircle2 className="h-3.5 w-3.5 text-success" />}
                     </p>
                     <p className="text-xs text-muted-foreground">{access} · {description}</p>
                   </div>

@@ -274,7 +274,7 @@ const LedgerPage: React.FC = () => {
         <StatGrid>
           <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Earned ({year})</p><p className="text-xl font-semibold">{cents(s.earned_cents)}</p><p className="text-xs text-muted-foreground">platform + off-platform</p></CardContent></Card>
           <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Received</p><p className="text-xl font-semibold">{cents(s.received_cents)}</p></CardContent></Card>
-          <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Still owed</p><p className={`text-xl font-semibold ${s.outstanding_cents > 0 ? 'text-amber-600 dark:text-amber-400' : ''}`}>{cents(s.outstanding_cents)}</p><p className="text-xs text-muted-foreground">invoices + manual income unpaid</p></CardContent></Card>
+          <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Still owed</p><p className={`text-xl font-semibold ${s.outstanding_cents > 0 ? 'text-primary' : ''}`}>{cents(s.outstanding_cents)}</p><p className="text-xs text-muted-foreground">invoices + manual income unpaid</p></CardContent></Card>
           <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Expenses + mileage</p><p className="text-xl font-semibold">{cents(s.expenses_cents + s.mileage_cents + s.per_diem_cents)}</p><p className="text-xs text-muted-foreground">{s.total_miles ? `${Math.round(s.total_miles).toLocaleString()} mi logged` : 'no mileage yet'}</p></CardContent></Card>
         </StatGrid>
       )}

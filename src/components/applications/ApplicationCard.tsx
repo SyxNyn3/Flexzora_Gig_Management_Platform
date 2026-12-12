@@ -23,18 +23,18 @@ const ApplicationCard: React.FC<ApplicationCardProps> = ({
 }) => {
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'accepted': return <CheckCircle className="h-4 w-4 text-green-500" />;
-      case 'rejected': return <XCircle className="h-4 w-4 text-red-500" />;
-      case 'pending': return <Clock className="h-4 w-4 text-yellow-500" />;
+      case 'accepted': return <CheckCircle className="h-4 w-4 text-success" />;
+      case 'rejected': return <XCircle className="h-4 w-4 text-destructive" />;
+      case 'pending': return <Clock className="h-4 w-4 text-warning" />;
       default: return <Clock className="h-4 w-4 text-muted-foreground" />;
     }
   };
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'accepted': return 'bg-green-500/15 text-emerald-500 dark:text-green-400';
-      case 'rejected': return 'bg-red-500/15 text-destructive dark:text-red-400';
-      case 'pending': return 'bg-amber-500/15 text-amber-600 dark:text-amber-400';
+      case 'accepted': return 'bg-success/15 text-success';
+      case 'rejected': return 'bg-destructive/15 text-destructive';
+      case 'pending': return 'bg-primary/15 text-primary';
       default: return 'bg-muted text-foreground/90';
     }
   };
@@ -95,7 +95,7 @@ const ApplicationCard: React.FC<ApplicationCardProps> = ({
                 </div>
                 <div className="flex items-center space-x-2">
                   {application.status === 'accepted' && (
-                    <Button size="sm" className="bg-green-600 hover:bg-green-700">
+                    <Button size="sm" className="bg-success hover:bg-success/90">
                       View Details
                     </Button>
                   )}

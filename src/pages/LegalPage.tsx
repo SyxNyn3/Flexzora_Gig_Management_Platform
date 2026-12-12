@@ -68,22 +68,22 @@ const LegalPage: React.FC<{ doc: 'privacy' | 'terms' }> = ({ doc }) => {
   const sections = doc === 'privacy' ? PRIVACY : TERMS;
   const title = doc === 'privacy' ? 'Privacy Policy' : 'Terms of Service';
   return (
-    <div className="min-h-screen bg-[#0A0A0B] text-zinc-100">
+    <div className="min-h-screen bg-background text-muted-foreground">
       <div className="max-w-3xl mx-auto px-6 py-16">
-        <Link to="/" className="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-amber-400 mb-10">
+        <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary mb-10">
           <ArrowLeft className="h-4 w-4" /> Back to Flexzora
         </Link>
         <h1 className="text-3xl font-black tracking-tight mb-2">{title}</h1>
-        <p className="text-sm text-zinc-500 mb-10">Last updated: November 2026 · Private beta</p>
+        <p className="text-sm text-muted-foreground mb-10">Last updated: November 2026 · Private beta</p>
         <div className="space-y-8">
           {sections.map((s) => (
             <section key={s.h}>
-              <h2 className="text-lg font-semibold text-amber-400 mb-2">{s.h}</h2>
-              <p className="text-zinc-300 leading-relaxed text-[15px]">{s.body}</p>
+              <h2 className="text-lg font-semibold text-primary mb-2">{s.h}</h2>
+              <p className="text-muted-foreground leading-relaxed text-[15px]">{s.body}</p>
             </section>
           ))}
         </div>
-        <p className="mt-12 text-sm text-zinc-500">
+        <p className="mt-12 text-sm text-muted-foreground">
           Questions? Use the demo request form or contact us through the platform.
         </p>
       </div>

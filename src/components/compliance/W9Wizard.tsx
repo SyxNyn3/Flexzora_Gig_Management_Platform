@@ -124,7 +124,7 @@ const W9Wizard: React.FC<Props> = ({ open, onOpenChange, onSubmitted }) => {
   };
 
   const err = (field: keyof W9FormData) =>
-    errors[field] ? <p className="text-xs text-destructive dark:text-red-400 mt-1">{errors[field]?.message}</p> : null;
+    errors[field] ? <p className="text-xs text-destructive mt-1">{errors[field]?.message}</p> : null;
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!busy) onOpenChange(o); }}>

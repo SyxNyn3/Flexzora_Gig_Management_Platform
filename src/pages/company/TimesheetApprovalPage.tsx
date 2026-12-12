@@ -20,15 +20,15 @@ import { CheckCircle2, MapPinCheck, MapPinOff, AlertTriangle, Zap, Landmark, Dow
 
 const statusTone: Record<Timesheet['status'], string> = {
   open: 'bg-muted text-foreground/80',
-  submitted: 'bg-amber-500/10 text-amber-800',
+  submitted: 'bg-primary/10 text-primary',
   approved: 'bg-primary/15 text-primary',
-  disputed: 'bg-red-500/15 text-destructive dark:text-red-400',
-  paid: 'bg-green-500/15 text-emerald-500 dark:text-green-400',
+  disputed: 'bg-destructive/15 text-destructive',
+  paid: 'bg-success/15 text-success',
   voided: 'bg-muted text-muted-foreground line-through',
 };
 
 const Geo: React.FC<{ verified: boolean; distance?: number }> = ({ verified, distance }) => (
-  <span className={`inline-flex items-center gap-1 text-xs ${verified ? 'text-emerald-500 dark:text-green-400' : 'text-destructive dark:text-red-400'}`}>
+  <span className={`inline-flex items-center gap-1 text-xs ${verified ? 'text-success' : 'text-destructive'}`}>
     {verified ? <MapPinCheck className="w-3.5 h-3.5" /> : <MapPinOff className="w-3.5 h-3.5" />}
     {distance != null ? `${Math.round(distance)} m` : 'no GPS'}
   </span>
@@ -246,7 +246,7 @@ const TimesheetApprovalPage: React.FC = () => {
                 {t.clock_out_at && <Geo verified={t.clock_out_verified} distance={t.clock_out_distance_m} />}
               </div>
               {ranLong && (
-                <p className="text-xs text-amber-500 inline-flex items-center gap-1">
+                <p className="text-xs text-primary inline-flex items-center gap-1">
                   <AlertTriangle className="w-3 h-3" /> Ran past scheduled wrap — OT applied automatically
                 </p>
               )}
@@ -257,9 +257,9 @@ const TimesheetApprovalPage: React.FC = () => {
                   <span>Regular</span><span className="text-right">{p.regularHours.toFixed(2)} h</span>
                   {p.overtimeHours > 0 && <><span>Overtime</span><span className="text-right">{p.overtimeHours.toFixed(2)} h</span></>}
                   {p.doubletimeHours > 0 && <><span>Double time</span><span className="text-right">{p.doubletimeHours.toFixed(2)} h</span></>}
-                  {p.minimumCallApplied && <span className="col-span-2 text-amber-500">Minimum call applied</span>}
-                  {p.mealPenaltyHours > 0 && <><span className="text-amber-500">Meal penalty</span><span className="text-right text-amber-500">+{p.mealPenaltyHours} h</span></>}
-                  {p.turnaroundPenaltyHours > 0 && <><span className="text-amber-500">Turnaround premium</span><span className="text-right text-amber-500">{p.turnaroundPenaltyHours.toFixed(1)} h @2×</span></>}
+                  {p.minimumCallApplied && <span className="col-span-2 text-primary">Minimum call applied</span>}
+                  {p.mealPenaltyHours > 0 && <><span className="text-primary">Meal penalty</span><span className="text-right text-primary">+{p.mealPenaltyHours} h</span></>}
+                  {p.turnaroundPenaltyHours > 0 && <><span className="text-primary">Turnaround premium</span><span className="text-right text-primary">{p.turnaroundPenaltyHours.toFixed(1)} h @2×</span></>}
                 </div>
                 <p className="font-semibold text-base mt-1">{money(t.status === 'approved' || t.status === 'paid' ? t.gross_pay : p.grossPay)}</p>
               </div>
@@ -305,7 +305,7 @@ const TimesheetApprovalPage: React.FC = () => {
             </div>
           </div>
           {t.dispute_reason && (
-            <p className="text-xs text-destructive dark:text-red-400 mt-2 border-t pt-2">
+            <p className="text-xs text-destructive mt-2 border-t pt-2">
               {t.dispute_opened_by === t.worker_id ? 'Worker dispute' : 'Manager dispute'}: {t.dispute_reason}
             </p>
           )}
@@ -316,7 +316,7 @@ const TimesheetApprovalPage: React.FC = () => {
             </p>
           )}
           {t.worker_notes && <p className="text-xs text-muted-foreground mt-2 border-t pt-2">Crew note: {t.worker_notes}</p>}
-          {t.manager_notes && <p className="text-xs text-destructive dark:text-red-400 mt-1">Manager: {t.manager_notes}</p>}
+          {t.manager_notes && <p className="text-xs text-destructive mt-1">Manager: {t.manager_notes}</p>}
         </CardContent>
       </Card>
     );
@@ -382,7 +382,7 @@ const TimesheetApprovalPage: React.FC = () => {
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="font-semibold">{money(p.amount)}</span>
                     {held ? (
-                      <Badge variant="outline" className="bg-red-500/15 text-destructive dark:text-red-400 border-red-500/30" title="Review tax documents under Credential review → Tax & eligibility">
+                      <Badge variant="outline" className="bg-destructive/15 text-destructive border-destructive/30" title="Review tax documents under Credential review → Tax & eligibility">
                         W-9 hold
                       </Badge>
                     ) : (
@@ -411,7 +411,7 @@ const TimesheetApprovalPage: React.FC = () => {
           <TabsContent value="review" className="space-y-3 mt-4">
             {grouped.review.length === 0 && (
               <p className="text-center text-muted-foreground py-10 text-sm inline-flex items-center gap-2 w-full justify-center">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500 dark:text-green-400" /> All caught up.
+                <CheckCircle2 className="w-4 h-4 text-success" /> All caught up.
               </p>
             )}
             {grouped.review.map((t) => <Row key={t.id} t={t} actions />)}

@@ -79,7 +79,7 @@ const PaymentSuccess: React.FC = () => {
       <div className="max-w-md mx-auto px-4 py-16">
         <Card>
           <CardHeader>
-            <CardTitle className="text-destructive dark:text-red-400">Payment Error</CardTitle>
+            <CardTitle className="text-destructive">Payment Error</CardTitle>
             <CardDescription>
               There was a problem processing your payment
             </CardDescription>
@@ -101,8 +101,8 @@ const PaymentSuccess: React.FC = () => {
     <div className="max-w-md mx-auto px-4 py-16">
       <Card>
         <CardHeader className="text-center">
-          <div className="mx-auto bg-green-500/15 p-3 rounded-full w-16 h-16 flex items-center justify-center mb-4">
-            <CheckCircle className="h-8 w-8 text-emerald-500 dark:text-green-400" />
+          <div className="mx-auto bg-success/15 p-3 rounded-full w-16 h-16 flex items-center justify-center mb-4">
+            <CheckCircle className="h-8 w-8 text-success" />
           </div>
           <CardTitle className="text-2xl">Payment Successful!</CardTitle>
           <CardDescription>

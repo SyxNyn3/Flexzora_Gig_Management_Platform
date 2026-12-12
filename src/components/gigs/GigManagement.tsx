@@ -111,7 +111,7 @@ const GigManagement: React.FC<GigManagementProps> = ({ gigId: propGigId }) => {
               </div>
             </div>
           </div>
-          <Badge className="bg-emerald-500/10 text-green-800">
+          <Badge className="bg-success/10 text-success">
             {gig.status}
           </Badge>
         </div>

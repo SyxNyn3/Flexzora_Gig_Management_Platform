@@ -107,7 +107,7 @@ const BudgetSummary: React.FC<Props> = ({ event, refreshKey }) => {
       <Stat icon={<Wallet className="w-4 h-4" />} label="Approved / paid" value={money(summary.approvedLabor)} sub="From approved timesheets" />
       <Card>
         <CardContent className="p-4 flex items-start gap-3">
-          <div className={`p-2 rounded-md ${underFunded ? 'bg-amber-500/10 text-amber-500' : 'bg-emerald-500/10 text-emerald-500'}`}>
+          <div className={`p-2 rounded-md ${underFunded ? 'bg-primary/10 text-primary' : 'bg-success/10 text-success'}`}>
             <Landmark className="w-4 h-4" />
           </div>
           <div className="flex-1">

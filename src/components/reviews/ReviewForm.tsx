@@ -108,8 +108,8 @@ const ReviewForm: React.FC<ReviewFormProps> = ({
                   <Star
                     className={`h-8 w-8 ${
                       star <= (hoveredRating || rating)
-                        ? 'text-yellow-400 fill-yellow-400'
-                        : 'text-gray-300'
+                        ? 'text-warning fill-warning'
+                        : 'text-muted-foreground'
                     } transition-colors`}
                   />
                 </button>

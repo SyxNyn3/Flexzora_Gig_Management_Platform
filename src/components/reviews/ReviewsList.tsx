@@ -54,7 +54,7 @@ const ReviewsList: React.FC<ReviewsListProps> = ({ workerId, limit }) => {
     return (
       <Card>
         <CardContent className="p-6 text-center">
-          <Star className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+          <Star className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
           <p className="text-muted-foreground">No reviews yet</p>
         </CardContent>
       </Card>
@@ -82,7 +82,7 @@ const ReviewsList: React.FC<ReviewsListProps> = ({ workerId, limit }) => {
                         <Star
                           key={i}
                           className={`h-4 w-4 ${
-                            i < review.rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'
+                            i < review.rating ? 'text-warning fill-warning' : 'text-muted-foreground'
                           }`}
                         />
                       ))}

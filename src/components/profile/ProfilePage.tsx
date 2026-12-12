@@ -476,11 +476,11 @@ const ProfilePage: React.FC = () => {
 
   const getProficiencyColor = (level: number) => {
     switch (level) {
-      case 1: return 'bg-destructive/10 text-red-800';
-      case 2: return 'bg-orange-100 text-orange-800';
-      case 3: return 'bg-amber-500/10 text-yellow-800';
+      case 1: return 'bg-destructive/10 text-destructive';
+      case 2: return 'bg-primary text-primary';
+      case 3: return 'bg-primary/10 text-warning';
       case 4: return 'bg-primary/10 text-primary';
-      case 5: return 'bg-emerald-500/10 text-green-800';
+      case 5: return 'bg-success/10 text-success';
       default: return 'bg-muted text-foreground';
     }
   };
@@ -890,7 +890,7 @@ const ProfilePage: React.FC = () => {
                     </CardDescription>
                   </div>
                   <Button size="sm" onClick={() => setShowCertDialog(true)}>
-                    <Plus className="w-4 w-4 mr-2" />
+                    <Plus className="w-4 mr-2" />
                     Add Certification
                   </Button>
                 </div>
@@ -943,21 +943,21 @@ const ProfilePage: React.FC = () => {
                               )}
                             </div>
                             {cert.verification_status === 'rejected' && cert.review_note && (
-                              <p className="text-xs text-red-500 mt-1">Review note: {cert.review_note}</p>
+                              <p className="text-xs text-destructive mt-1">Review note: {cert.review_note}</p>
                             )}
                           </div>
                         </div>
                         <div className="flex items-center space-x-2">
                           {cert.verification_status === 'verified' ? (
-                            <Badge variant="outline" className="border-green-300 bg-emerald-500/10 text-emerald-500">
+                            <Badge variant="outline" className="border-success bg-success/10 text-success">
                               <ShieldCheck className="w-3 h-3 mr-1" /> Verified
                             </Badge>
                           ) : cert.verification_status === 'pending' ? (
-                            <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-500">
+                            <Badge variant="outline" className="border-primary bg-primary text-primary">
                               In review
                             </Badge>
                           ) : cert.verification_status === 'rejected' ? (
-                            <Badge variant="outline" className="border-red-300 bg-red-50 text-red-500">
+                            <Badge variant="outline" className="border-destructive bg-destructive text-destructive">
                               Rejected
                             </Badge>
                           ) : (

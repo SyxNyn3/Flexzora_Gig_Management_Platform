@@ -197,8 +197,8 @@ const GigCommunication: React.FC<GigCommunicationProps> = ({ gigId, gigTitle, wo
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
-      case 'urgent': return 'bg-red-500/15 text-destructive dark:text-red-400 border-red-500/30';
-      case 'high': return 'bg-amber-500/15 text-orange-800 border-orange-200';
+      case 'urgent': return 'bg-destructive/15 text-destructive border-destructive/30';
+      case 'high': return 'bg-primary/15 text-primary border-primary';
       case 'medium': return 'bg-primary/15 text-primary border-primary/30';
       case 'low': return 'bg-muted text-foreground/90 border-border';
       default: return 'bg-muted text-foreground/90 border-border';
@@ -207,10 +207,10 @@ const GigCommunication: React.FC<GigCommunicationProps> = ({ gigId, gigTitle, wo
 
   const getTypeColor = (type: string) => {
     switch (type) {
-      case 'instructions': return 'bg-secondary/15 text-purple-800';
-      case 'payment': return 'bg-green-500/15 text-emerald-500 dark:text-green-400';
+      case 'instructions': return 'bg-secondary/15 text-secondary';
+      case 'payment': return 'bg-success/15 text-success';
       case 'logistics': return 'bg-primary/15 text-primary';
-      case 'safety': return 'bg-red-500/15 text-destructive dark:text-red-400';
+      case 'safety': return 'bg-destructive/15 text-destructive';
       default: return 'bg-muted text-foreground/90';
     }
   };
@@ -280,7 +280,7 @@ const GigCommunication: React.FC<GigCommunicationProps> = ({ gigId, gigTitle, wo
           const userConfirmed = isConfirmedByUser(message);
 
           return (
-            <Card key={message.id} className={`${message.priority === 'urgent' ? 'border-red-500/40 bg-red-500/10' : ''}`}>
+            <Card key={message.id} className={`${message.priority === 'urgent' ? 'border-destructive/40 bg-destructive/10' : ''}`}>
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div className="flex items-start space-x-3">
@@ -306,7 +306,7 @@ const GigCommunication: React.FC<GigCommunicationProps> = ({ gigId, gigTitle, wo
                   </div>
                   
                   {message.priority === 'urgent' && (
-                    <AlertTriangle className="h-5 w-5 text-destructive dark:text-red-400" />
+                    <AlertTriangle className="h-5 w-5 text-destructive" />
                   )}
                 </div>
               </CardHeader>
@@ -325,7 +325,7 @@ const GigCommunication: React.FC<GigCommunicationProps> = ({ gigId, gigTitle, wo
                         </span>
                         {profile?.role === 'worker' && (
                           userConfirmed ? (
-                            <div className="flex items-center text-emerald-500 dark:text-green-400">
+                            <div className="flex items-center text-success">
                               <CheckCircle className="h-4 w-4 mr-1" />
                               <span className="text-sm">Confirmed</span>
                             </div>
@@ -333,7 +333,7 @@ const GigCommunication: React.FC<GigCommunicationProps> = ({ gigId, gigTitle, wo
                             <Button 
                               size="sm" 
                               onClick={() => confirmMessage(message.id)}
-                              className="bg-green-600 hover:bg-green-700"
+                              className="bg-success hover:bg-success/90"
                             >
                               <CheckCircle className="h-4 w-4 mr-1" />
                               Confirm Receipt
@@ -350,9 +350,9 @@ const GigCommunication: React.FC<GigCommunicationProps> = ({ gigId, gigTitle, wo
                           {message.confirmations.map((confirmation) => {
                             const worker = workers.find(w => w.id === confirmation.worker_id);
                             return (
-                              <div key={confirmation.worker_id} className="flex items-center space-x-1 bg-green-500/10 rounded px-2 py-1">
-                                <CheckCircle className="h-3 w-3 text-emerald-500 dark:text-green-400" />
-                                <span className="text-xs text-emerald-500 dark:text-green-400">
+                              <div key={confirmation.worker_id} className="flex items-center space-x-1 bg-success/10 rounded px-2 py-1">
+                                <CheckCircle className="h-3 w-3 text-success" />
+                                <span className="text-xs text-success">
                                   {worker?.name || 'Unknown'} - {format(new Date(confirmation.confirmed_at), 'MMM d, h:mm a')}
                                 </span>
                               </div>

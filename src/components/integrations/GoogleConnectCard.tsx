@@ -22,8 +22,8 @@ const GOOGLE_APPS = [
 ];
 
 const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
-  live: { label: 'Connected', cls: 'text-emerald-500' },
-  forwarding: { label: 'Forwarding', cls: 'text-amber-500' },
+  live: { label: 'Connected', cls: 'text-success' },
+  forwarding: { label: 'Forwarding', cls: 'text-primary' },
   soon: { label: 'Soon', cls: 'text-muted-foreground' },
 };
 
@@ -103,7 +103,7 @@ const GoogleConnectCard: React.FC = () => {
         <div className="flex-1 min-w-0">
           <p className="font-medium flex items-center gap-1.5">
             Google account
-            {connected && <CheckCircle2 className="h-4 w-4 text-emerald-500" />}
+            {connected && <CheckCircle2 className="h-4 w-4 text-success" />}
             {connected && <Badge variant="secondary" className="text-[10px]">Native</Badge>}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -112,7 +112,7 @@ const GoogleConnectCard: React.FC = () => {
               : 'Connect Google to sync your Flexzora calendar with Google Calendar.'}
           </p>
           {connected && (lastSyncAt || lastSyncError) && (
-            <p className={`text-[11px] mt-1 ${lastSyncError ? 'text-amber-500' : 'text-muted-foreground'}`}>
+            <p className={`text-[11px] mt-1 ${lastSyncError ? 'text-primary' : 'text-muted-foreground'}`}>
               {lastSyncError
                 ? `Last sync issue: ${lastSyncError}`
                 : `Last synced ${new Date(lastSyncAt!).toLocaleString()}`}

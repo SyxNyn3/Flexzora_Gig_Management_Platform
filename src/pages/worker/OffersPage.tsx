@@ -62,13 +62,13 @@ interface OfferRule {
 }
 
 const STATUS_STYLE: Record<string, string> = {
-  new: 'bg-blue-500/10 text-blue-700 dark:text-blue-300',
-  accepted: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  declined: 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400',
-  countered: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  conflict: 'bg-red-500/10 text-red-700 dark:text-red-300',
-  expired: 'bg-zinc-500/10 text-zinc-500',
-  converted: 'bg-purple-500/10 text-purple-700 dark:text-purple-300',
+  new: 'bg-secondary/10 text-secondary',
+  accepted: 'bg-success/10 text-success',
+  declined: 'bg-muted/10 text-muted-foreground',
+  countered: 'bg-primary/10 text-primary',
+  conflict: 'bg-destructive/10 text-destructive',
+  expired: 'bg-muted/10 text-muted-foreground',
+  converted: 'bg-secondary/10 text-secondary',
 };
 
 const OffersPage: React.FC = () => {
@@ -246,7 +246,7 @@ const OffersPage: React.FC = () => {
               </p>
             </CardContent>
           </Card>
-          <ForwardingCard className="mt-6 border-amber-400/30" />
+          <ForwardingCard className="mt-6 border-primary/30" />
         </>
       ) : (
         <div className="space-y-3">

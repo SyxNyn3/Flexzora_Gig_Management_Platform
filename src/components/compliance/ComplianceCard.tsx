@@ -10,9 +10,9 @@ import W9Wizard from '@/components/compliance/W9Wizard';
 import type { ComplianceDoc, ComplianceDocStatus, ComplianceDocType } from '@/lib/types';
 
 const statusTone: Record<ComplianceDocStatus, string> = {
-  pending: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',
-  approved: 'bg-green-500/15 text-emerald-500 dark:text-green-400 border-green-500/30',
-  rejected: 'bg-red-500/15 text-destructive dark:text-red-400 border-red-500/30',
+  pending: 'bg-primary/15 text-primary border-primary/30',
+  approved: 'bg-success/15 text-success border-success/30',
+  rejected: 'bg-destructive/15 text-destructive border-destructive/30',
 };
 
 const DOC_TYPES: ComplianceDocType[] = ['w9', 'i9'];
@@ -66,7 +66,7 @@ const ComplianceCard: React.FC = () => {
     <Card>
       <CardContent className="p-4 space-y-3">
         <div className="flex items-center gap-3">
-          <div className={`p-2 rounded-md ${payoutHeld ? 'bg-amber-500/15 text-amber-500' : 'bg-green-500/15 text-emerald-500'}`}>
+          <div className={`p-2 rounded-md ${payoutHeld ? 'bg-primary/15 text-primary' : 'bg-success/15 text-success'}`}>
             <FileCheck2 className="w-4 h-4" />
           </div>
           <div className="flex-1 min-w-0">
@@ -86,7 +86,7 @@ const ComplianceCard: React.FC = () => {
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium">{DOC_TYPE_LABELS[type]}</p>
                 {doc?.status === 'rejected' && doc.review_note && (
-                  <p className="text-xs text-destructive dark:text-red-400 truncate">Rejected: {doc.review_note}</p>
+                  <p className="text-xs text-destructive truncate">Rejected: {doc.review_note}</p>
                 )}
               </div>
               {doc && <Badge variant="outline" className={statusTone[doc.status]}>{doc.status}</Badge>}

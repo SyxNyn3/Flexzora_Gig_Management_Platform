@@ -24,9 +24,9 @@ import { CheckCircle2, Clock, FileWarning, Loader2 } from 'lucide-react';
 // come from the company side (see guard_onboarding_items trigger).
 const stateTone: Record<OnboardingItemState, string> = {
   missing: 'bg-muted text-muted-foreground border-border',
-  submitted: 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30',
-  confirmed: 'bg-green-500/15 text-emerald-500 dark:text-green-400 border-green-500/30',
-  waived: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',
+  submitted: 'bg-secondary/15 text-secondary border-secondary/30',
+  confirmed: 'bg-success/15 text-success border-success/30',
+  waived: 'bg-primary/15 text-primary border-primary/30',
 };
 
 const stateLabel: Record<OnboardingItemState, string> = {
@@ -71,7 +71,7 @@ const Checklist: React.FC<{ companyId: string; companyName: string; onChanged: (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium">{companyName}</p>
-        <Badge variant="outline" className={row.status === 'complete' ? 'bg-green-500/15 text-emerald-500 border-green-500/30' : 'bg-amber-500/15 text-amber-600 border-amber-500/30'}>
+        <Badge variant="outline" className={row.status === 'complete' ? 'bg-success/15 text-success border-success/30' : 'bg-primary/15 text-primary border-primary/30'}>
           {done}/{items.length} confirmed{row.status === 'complete' ? ' · complete' : ''}
         </Badge>
       </div>
@@ -127,9 +127,9 @@ const StartPackPage: React.FC = () => {
           (docs/research/1099-crew-compliance.md) shows workers don't know
           this. Saying it plainly is what makes the checklist feel like
           protection rather than paperwork. */}
-      <Card className="border-amber-500/30 bg-amber-500/5">
+      <Card className="border-primary/30 bg-primary/5">
         <CardContent className="p-4 flex gap-3">
-          <FileWarning className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <FileWarning className="w-5 h-5 text-primary shrink-0 mt-0.5" />
           <p className="text-sm text-muted-foreground">
             <span className="font-medium text-foreground">1099 crew have no wage-hour protections</span> — no overtime, no meal penalties, no waiting-time penalties. Your contract and your records are the only leverage. Keep this checklist current and save your own copies of everything.
           </p>
@@ -139,7 +139,7 @@ const StartPackPage: React.FC = () => {
       {companies.loading && <Skeleton className="h-32 w-full" />}
       {!companies.loading && (companies.data ?? []).length === 0 && (
         <Card><CardContent className="p-8 text-center text-muted-foreground text-sm">
-          <CheckCircle2 className="w-8 h-8 mx-auto mb-2 text-emerald-500/60" />
+          <CheckCircle2 className="w-8 h-8 mx-auto mb-2 text-success/60" />
           No companies need a start pack yet — or you've already set one up for everyone you've worked with.
         </CardContent></Card>
       )}
@@ -159,7 +159,7 @@ const StartPackPage: React.FC = () => {
               </div>
               <div className="flex items-center gap-3">
                 {c.checklist_status && (
-                  <Badge variant="outline" className={c.checklist_status === 'complete' ? 'bg-green-500/15 text-emerald-500 border-green-500/30' : 'bg-amber-500/15 text-amber-600 border-amber-500/30'}>
+                  <Badge variant="outline" className={c.checklist_status === 'complete' ? 'bg-success/15 text-success border-success/30' : 'bg-primary/15 text-primary border-primary/30'}>
                     {c.checklist_done}/{c.checklist_total} confirmed
                   </Badge>
                 )}

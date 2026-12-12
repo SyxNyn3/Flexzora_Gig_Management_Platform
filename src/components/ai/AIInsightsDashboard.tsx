@@ -136,9 +136,9 @@ const AIInsightsDashboard: React.FC = () => {
   const getSeverityIcon = (severity: string) => {
     switch (severity) {
       case 'success':
-        return <CheckCircle className="h-5 w-5 text-emerald-500 dark:text-green-400" />;
+        return <CheckCircle className="h-5 w-5 text-success" />;
       case 'warning':
-        return <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400" />;
+        return <AlertTriangle className="h-5 w-5 text-primary" />;
       default:
         return <Brain className="h-5 w-5 text-primary" />;
     }
@@ -200,8 +200,8 @@ const AIInsightsDashboard: React.FC = () => {
           ) : (
             insights.map((insight, index) => (
               <Alert key={index} className="border-l-4" style={{
-                borderLeftColor: insight.severity === 'success' ? '#10b981' :
-                                 insight.severity === 'warning' ? '#f59e0b' : '#3b82f6'
+                borderLeftColor: insight.severity === 'success' ? 'hsl(var(--success))' :
+                                 insight.severity === 'warning' ? 'hsl(var(--warning))' : 'hsl(var(--secondary))'
               }}>
                 <div className="flex items-start justify-between">
                   <div className="flex items-start space-x-3 flex-1">

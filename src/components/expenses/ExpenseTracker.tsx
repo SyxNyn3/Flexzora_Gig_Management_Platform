@@ -157,14 +157,14 @@ const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({ gigId }) => {
   const getCategoryColor = (category: string) => {
     switch (category) {
       case 'travel': return 'bg-primary/15 text-primary';
-      case 'equipment': return 'bg-secondary/15 text-purple-800';
-      case 'meals': return 'bg-amber-500/15 text-orange-800';
-      case 'accommodation': return 'bg-primary/15 text-indigo-800';
-      case 'fuel': return 'bg-amber-500/15 text-amber-800';
-      case 'parking': return 'bg-primary/15 text-blue-800';
-      case 'insurance': return 'bg-primary/15 text-emerald-800';
-      case 'dues': return 'bg-primary/15 text-violet-800';
-      case 'software': return 'bg-primary/15 text-cyan-800';
+      case 'equipment': return 'bg-secondary/15 text-secondary';
+      case 'meals': return 'bg-primary/15 text-primary';
+      case 'accommodation': return 'bg-primary/15 text-secondary';
+      case 'fuel': return 'bg-primary/15 text-primary';
+      case 'parking': return 'bg-primary/15 text-secondary';
+      case 'insurance': return 'bg-primary/15 text-success';
+      case 'dues': return 'bg-primary/15 text-secondary';
+      case 'software': return 'bg-primary/15 text-secondary';
       default: return 'bg-muted text-foreground/90';
     }
   };
@@ -349,7 +349,7 @@ const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({ gigId }) => {
                   placeholder="0.00"
                 />
                 {form.formState.errors.amount && (
-                  <p className="text-sm text-destructive dark:text-red-400 mt-1">
+                  <p className="text-sm text-destructive mt-1">
                     {form.formState.errors.amount.message}
                   </p>
                 )}
@@ -385,7 +385,7 @@ const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({ gigId }) => {
                 placeholder="What was this expense for?"
               />
               {form.formState.errors.description && (
-                <p className="text-sm text-destructive dark:text-red-400 mt-1">
+                <p className="text-sm text-destructive mt-1">
                   {form.formState.errors.description.message}
                 </p>
               )}

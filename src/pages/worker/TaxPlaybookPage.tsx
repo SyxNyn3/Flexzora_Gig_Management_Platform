@@ -127,8 +127,8 @@ const TaxPlaybookPage: React.FC = () => {
         title="Tax"
         subtitle="The deductions 1099 crew routinely miss, and an honest look at forming an LLC."
       />
-      <div className="mb-8 flex items-start gap-2 bg-amber-500/10 border border-amber-500/30 rounded-md p-3 text-sm">
-        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+      <div className="mb-8 flex items-start gap-2 bg-primary/10 border border-primary/30 rounded-md p-3 text-sm">
+        <AlertTriangle className="w-4 h-4 text-primary shrink-0 mt-0.5" />
         <p>
           This is education, not tax or legal advice. Tax rules change every year and vary by
           state — verify current figures with a CPA or enrolled agent before relying on them.
@@ -148,7 +148,7 @@ const TaxPlaybookPage: React.FC = () => {
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">{d.body}</p>
-              {d.note && <p className="text-xs text-amber-700 dark:text-amber-400 mt-2">{d.note}</p>}
+              {d.note && <p className="text-xs text-primary mt-2">{d.note}</p>}
             </CardContent>
           </Card>
         ))}
@@ -159,11 +159,11 @@ const TaxPlaybookPage: React.FC = () => {
       </h2>
       <div className="space-y-4 mb-10">
         {LLC_POINTS.map((p) => (
-          <Card key={p.title} className={p.warn ? 'border-amber-500/40' : ''}>
+          <Card key={p.title} className={p.warn ? 'border-primary/40' : ''}>
             <CardContent className="py-4">
               <p className="font-medium mb-1 flex items-center gap-2">
                 {p.title}
-                {p.warn && <Badge variant="outline" className="text-amber-600 border-amber-500/40">CPA conversation</Badge>}
+                {p.warn && <Badge variant="outline" className="text-primary border-primary/40">CPA conversation</Badge>}
               </p>
               <p className="text-sm text-muted-foreground">{p.body}</p>
             </CardContent>

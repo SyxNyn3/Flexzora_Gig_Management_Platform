@@ -24,10 +24,10 @@ const COLUMNS: { key: OpsColumn; label: string }[] = [
 ];
 
 const PRIORITY_STYLE: Record<OpsPriority, string> = {
-  urgent: 'bg-red-600 text-white',
-  high: 'bg-orange-500 text-white',
-  normal: 'bg-zinc-500 text-white',
-  low: 'bg-zinc-400 text-white',
+  urgent: 'bg-destructive text-destructive-foreground',
+  high: 'bg-primary text-primary-foreground',
+  normal: 'bg-muted text-muted-foreground',
+  low: 'bg-muted text-muted-foreground',
 };
 
 const OpsBoardPage: React.FC = () => {
@@ -127,13 +127,13 @@ const OpsBoardPage: React.FC = () => {
         onDragStart={(e) => e.dataTransfer.setData('text/ops-task', t.id)}
         className={`rounded-md border bg-card p-3 space-y-1.5 cursor-grab active:cursor-grabbing group ${
           t.column_key === 'done' ? 'opacity-60' : ''
-        } ${t.priority === 'urgent' && t.column_key !== 'done' ? 'border-red-500/60' : ''}`}
+        } ${t.priority === 'urgent' && t.column_key !== 'done' ? 'border-destructive/60' : ''}`}
       >
         <div className="flex items-start justify-between gap-2">
           <div className={`text-sm font-medium leading-snug ${t.column_key === 'done' ? 'line-through' : ''}`}>{t.title}</div>
           <div className="flex items-center gap-1 shrink-0">
             {t.source === 'auto_unfilled' && (
-              <Badge variant="outline" className="text-[10px] border-orange-500 text-orange-500">
+              <Badge variant="outline" className="text-[10px] border-primary text-primary">
                 <Zap className="w-2.5 h-2.5 mr-0.5" /> auto
               </Badge>
             )}
@@ -156,7 +156,7 @@ const OpsBoardPage: React.FC = () => {
             </Link>
           )}
           {t.due_at && (
-            <span className={`inline-flex items-center gap-1 ${overdue ? 'text-red-500 font-medium' : ''}`}>
+            <span className={`inline-flex items-center gap-1 ${overdue ? 'text-destructive font-medium' : ''}`}>
               <CalendarDays className="w-3 h-3" />
               {format(parseISO(t.due_at), 'MMM d, h:mm a')}
               {overdue && ' — overdue'}

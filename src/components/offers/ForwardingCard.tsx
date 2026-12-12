@@ -62,9 +62,9 @@ const ForwardingCard: React.FC<{ className?: string }> = ({ className }) => {
   };
 
   return (
-    <Card className={className ?? 'border-amber-400/30'}>
+    <Card className={className ?? 'border-primary/30'}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><Link2 className="h-5 w-5 text-amber-400" /> Forward offers to Flexzora</CardTitle>
+        <CardTitle className="flex items-center gap-2"><Link2 className="h-5 w-5 text-primary" /> Forward offers to Flexzora</CardTitle>
         <CardDescription>
           Have your email provider send only gig-offer emails to your private Flexzora address —
           no passwords, no app passwords, no inbox access needed.
@@ -94,7 +94,7 @@ const ForwardingCard: React.FC<{ className?: string }> = ({ className }) => {
         </div>
         <p className="text-xs text-muted-foreground">
           Only emails matching your filter are forwarded — the rest of your inbox never leaves your mail provider.
-          Prefer a script instead? <a href="/gmail-bridge.gs" download className="text-amber-400 hover:underline">Download the Apps Script bridge</a> as a fallback.
+          Prefer a script instead? <a href="/gmail-bridge.gs" download className="text-primary hover:underline">Download the Apps Script bridge</a> as a fallback.
         </p>
       </CardContent>
     </Card>

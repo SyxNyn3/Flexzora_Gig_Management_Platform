@@ -185,9 +185,9 @@ const CompanyDashboard: React.FC = () => {
 
   const getAvailabilityColor = (status: string) => {
     switch (status) {
-      case 'available': return 'bg-emerald-500/10 text-green-800';
-      case 'busy': return 'bg-amber-500/10 text-yellow-800';
-      case 'unavailable': return 'bg-destructive/10 text-red-800';
+      case 'available': return 'bg-success/10 text-success';
+      case 'busy': return 'bg-primary/10 text-warning';
+      case 'unavailable': return 'bg-destructive/10 text-destructive';
       default: return 'bg-muted text-foreground';
     }
   };
@@ -303,10 +303,10 @@ const CompanyDashboard: React.FC = () => {
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center">
-              <CheckCircle className="h-8 w-8 text-emerald-500" />
+              <CheckCircle className="h-8 w-8 text-success" />
               <div className="ml-4">
                 <p className="text-sm font-medium text-muted-foreground">Available Now</p>
-                <p className="text-2xl font-bold text-emerald-500">
+                <p className="text-2xl font-bold text-success">
                   {workers.filter(w => w.availability_status === 'available').length}
                 </p>
               </div>
@@ -317,7 +317,7 @@ const CompanyDashboard: React.FC = () => {
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center">
-              <DollarSign className="h-8 w-8 text-yellow-600" />
+              <DollarSign className="h-8 w-8 text-warning" />
               <div className="ml-4">
                 <p className="text-sm font-medium text-muted-foreground">Avg. Hourly Rate</p>
                 <p className="text-2xl font-bold">
@@ -331,7 +331,7 @@ const CompanyDashboard: React.FC = () => {
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center">
-              <Calendar className="h-8 w-8 text-purple-600" />
+              <Calendar className="h-8 w-8 text-secondary" />
               <div className="ml-4">
                 <p className="text-sm font-medium text-muted-foreground">Total Gigs</p>
                 <p className="text-2xl font-bold">
@@ -399,7 +399,7 @@ const CompanyDashboard: React.FC = () => {
           <Card 
             key={worker.id} 
             className={`cursor-pointer transition-all hover:shadow-md ${
-              selectedWorkers.includes(worker.id) ? 'ring-2 ring-blue-500 bg-primary/10' : ''
+              selectedWorkers.includes(worker.id) ? 'ring-2 ring-secondary bg-primary/10' : ''
             }`}
             onClick={() => toggleWorkerSelection(worker.id)}
           >
@@ -433,7 +433,7 @@ const CompanyDashboard: React.FC = () => {
                     <div className="flex items-center justify-between">
                       <span>{worker.total_gigs} gigs</span>
                       <div className="flex items-center">
-                        <span className="text-yellow-500">★</span>
+                        <span className="text-warning">★</span>
                         <span className="ml-1 font-medium">{worker.rating}</span>
                       </div>
                     </div>

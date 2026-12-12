@@ -83,7 +83,7 @@ const PaymentProcessor: React.FC<PaymentProcessorProps> = ({ payment, gig, onSuc
       <Button 
         onClick={handlePayNow} 
         disabled={!payment || payment.status === 'paid'}
-        className={payment?.status === 'paid' ? 'bg-green-600 hover:bg-green-700' : ''}
+        className={payment?.status === 'paid' ? 'bg-success hover:bg-success/90' : ''}
       >
         {payment?.status === 'paid' ? (
           <>

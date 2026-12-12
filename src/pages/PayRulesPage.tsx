@@ -14,24 +14,24 @@ export default function PayRulesPage() {
   const rule = PAY_RULES.find((r) => r.code === code) ?? PAY_RULES[0];
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-200">
+    <div className="min-h-screen bg-card text-muted-foreground">
       <div className="max-w-3xl mx-auto px-4 py-12">
-        <Link to="/" className="text-sm text-zinc-500 hover:text-white transition-colors">
+        <Link to="/" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
           ← Flexzora
         </Link>
-        <h1 className="mt-4 text-3xl font-bold text-white">
+        <h1 className="mt-4 text-3xl font-bold text-foreground">
           Know your pay rules.
         </h1>
-        <p className="mt-2 text-zinc-400">
+        <p className="mt-2 text-muted-foreground">
           Payday law, final paycheck deadlines, daily overtime and break rules —
           by state. The short version of what your employer actually owes you,
           on the timeline the law sets — not the one they set.
         </p>
 
         {/* Federal baseline — applies everywhere */}
-        <div className="mt-8 rounded-xl border border-white/10 bg-zinc-900/60 p-6">
-          <h2 className="text-lg font-semibold text-white">{FEDERAL_BASELINE.title}</h2>
-          <ul className="mt-3 space-y-2 text-sm text-zinc-300">
+        <div className="mt-8 rounded-xl border border-border bg-card/60 p-6">
+          <h2 className="text-lg font-semibold text-foreground">{FEDERAL_BASELINE.title}</h2>
+          <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
             <li>• {FEDERAL_BASELINE.overtime}</li>
             <li>• {FEDERAL_BASELINE.payday}</li>
             <li>• {FEDERAL_BASELINE.minimum}</li>
@@ -47,8 +47,8 @@ export default function PayRulesPage() {
               onClick={() => setCode(r.code)}
               className={`px-3 py-1.5 rounded-md text-sm border transition-colors ${
                 code === r.code
-                  ? 'border-emerald-400/60 bg-emerald-400/10 text-emerald-300'
-                  : 'border-white/10 bg-zinc-900/60 text-zinc-400 hover:text-white'
+                  ? 'border-success/60 bg-success/10 text-success'
+                  : 'border-border bg-card/60 text-muted-foreground hover:text-foreground'
               }`}
             >
               {r.code}
@@ -57,29 +57,29 @@ export default function PayRulesPage() {
         </div>
 
         {/* Selected state card */}
-        <div className="mt-4 rounded-xl border border-white/10 bg-zinc-900/60 p-6">
-          <h2 className="text-lg font-semibold text-white">{rule.state}</h2>
+        <div className="mt-4 rounded-xl border border-border bg-card/60 p-6">
+          <h2 className="text-lg font-semibold text-foreground">{rule.state}</h2>
           <dl className="mt-4 space-y-4 text-sm">
             <div>
-              <dt className="font-medium text-zinc-400">Payday</dt>
-              <dd className="text-zinc-200">{rule.payday}</dd>
+              <dt className="font-medium text-muted-foreground">Payday</dt>
+              <dd className="text-muted-foreground">{rule.payday}</dd>
             </div>
             <div>
-              <dt className="font-medium text-zinc-400">Final paycheck</dt>
-              <dd className="text-zinc-200">{rule.finalPay}</dd>
+              <dt className="font-medium text-muted-foreground">Final paycheck</dt>
+              <dd className="text-muted-foreground">{rule.finalPay}</dd>
             </div>
             <div>
-              <dt className="font-medium text-zinc-400">Daily overtime</dt>
-              <dd className="text-zinc-200">{rule.dailyOT}</dd>
+              <dt className="font-medium text-muted-foreground">Daily overtime</dt>
+              <dd className="text-muted-foreground">{rule.dailyOT}</dd>
             </div>
             <div>
-              <dt className="font-medium text-zinc-400">Breaks</dt>
-              <dd className="text-zinc-200">{rule.breaks}</dd>
+              <dt className="font-medium text-muted-foreground">Breaks</dt>
+              <dd className="text-muted-foreground">{rule.breaks}</dd>
             </div>
           </dl>
         </div>
 
-        <p className="mt-6 text-xs text-zinc-500">
+        <p className="mt-6 text-xs text-muted-foreground">
           Informational summary, not legal advice. Rules change — your state
           labor department publishes the definitive version. If a company owes
           you money, the written rate on your call sheet plus your clock records

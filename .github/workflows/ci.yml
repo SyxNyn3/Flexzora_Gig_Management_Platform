@@ -26,6 +26,11 @@ jobs:
       - name: Lint
         run: npx eslint src
 
+      # UI-5c palette ban — hardcoded color classes/values are only allowed
+      # in components/ui, landing, and the script's documented allowlist.
+      - name: Palette ban
+        run: npm run check:palette
+
       - name: Typecheck
         run: npx tsc --noEmit -p tsconfig.app.json
 

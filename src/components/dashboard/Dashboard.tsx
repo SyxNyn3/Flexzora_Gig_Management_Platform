@@ -71,9 +71,9 @@ const Dashboard: React.FC = () => {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'pending': return 'bg-amber-500/15 text-amber-600 dark:text-amber-400';
-      case 'accepted': return 'bg-green-500/15 text-emerald-500 dark:text-green-400';
-      case 'rejected': return 'bg-red-500/15 text-destructive dark:text-red-400';
+      case 'pending': return 'bg-primary/15 text-primary';
+      case 'accepted': return 'bg-success/15 text-success';
+      case 'rejected': return 'bg-destructive/15 text-destructive';
       case 'published': return 'bg-primary/15 text-primary';
       case 'completed': return 'bg-muted text-foreground/90';
       default: return 'bg-muted text-foreground/90';
@@ -320,15 +320,15 @@ const Dashboard: React.FC = () => {
 
       {/* Pending Payments Alert */}
       {stats.pendingPayments > 0 && (
-        <Card className="mt-8 border-amber-500/30 bg-amber-500/10">
+        <Card className="mt-8 border-primary/30 bg-primary/10">
           <CardContent className="pt-6">
             <div className="flex items-center space-x-3">
-              <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+              <AlertCircle className="h-5 w-5 text-primary" />
               <div>
-                <h4 className="font-medium text-amber-600 dark:text-amber-400">
+                <h4 className="font-medium text-primary">
                   You have ${stats.pendingPayments.toLocaleString()} in pending payments
                 </h4>
-                <p className="text-sm text-amber-600 dark:text-amber-400">
+                <p className="text-sm text-primary">
                   Some of your payments are still being processed.
                 </p>
               </div>

@@ -11,9 +11,9 @@ import { cn } from '@/lib/utils';
 const STATUS_TONE: Record<ImportJobStatus, string> = {
   uploaded: 'text-muted-foreground',
   mapped: 'text-muted-foreground',
-  reviewing: 'text-amber-600 dark:text-amber-400',
+  reviewing: 'text-primary',
   committing: 'text-primary',
-  committed: 'text-emerald-600 dark:text-emerald-400',
+  committed: 'text-success',
   failed: 'text-destructive',
   cancelled: 'text-muted-foreground',
 };
@@ -55,7 +55,7 @@ const JobHistory: React.FC<Props> = ({ jobs, loading, onOpen }) => {
                 <TableCell className="font-medium">{job.file_name}</TableCell>
                 <TableCell>{importTarget(job.target)?.label ?? job.target}</TableCell>
                 <TableCell>
-                  <span className="text-emerald-600 dark:text-emerald-400">{job.stats?.imported ?? 0}✓</span>
+                  <span className="text-success">{job.stats?.imported ?? 0}✓</span>
                   {(job.stats?.error ?? 0) > 0 && <span className="text-destructive ml-2">{job.stats.error}✗</span>}
                   {(job.stats?.ready ?? 0) + (job.stats?.warning ?? 0) > 0 && job.status !== 'committed' && (
                     <span className="text-muted-foreground ml-2">{(job.stats?.ready ?? 0) + (job.stats?.warning ?? 0)} pending</span>

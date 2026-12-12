@@ -133,10 +133,10 @@ const PortfolioSection: React.FC<PortfolioSectionProps> = ({
   const getCategoryColor = (category?: string) => {
     switch (category?.toLowerCase()) {
       case 'video': return 'bg-primary/15 text-primary';
-      case 'audio': return 'bg-secondary/15 text-purple-800';
-      case 'lighting': return 'bg-amber-500/15 text-amber-600 dark:text-amber-400';
-      case 'event': return 'bg-green-500/15 text-emerald-500 dark:text-green-400';
-      case 'photography': return 'bg-pink-100 text-pink-800';
+      case 'audio': return 'bg-secondary/15 text-secondary';
+      case 'lighting': return 'bg-primary/15 text-primary';
+      case 'event': return 'bg-success/15 text-success';
+      case 'photography': return 'bg-secondary text-secondary';
       default: return 'bg-muted text-foreground/90';
     }
   };
@@ -174,8 +174,8 @@ const PortfolioSection: React.FC<PortfolioSectionProps> = ({
                     />
                     {item.is_featured && (
                       <div className="absolute top-2 right-2">
-                        <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400">
-                          <Star className="h-3 w-3 mr-1 fill-yellow-500" />
+                        <Badge className="bg-primary/15 text-primary">
+                          <Star className="h-3 w-3 mr-1 fill-warning" />
                           Featured
                         </Badge>
                       </div>
@@ -186,8 +186,8 @@ const PortfolioSection: React.FC<PortfolioSectionProps> = ({
                     <Image className="h-12 w-12 text-muted-foreground/70" />
                     {item.is_featured && (
                       <div className="absolute top-2 right-2">
-                        <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400">
-                          <Star className="h-3 w-3 mr-1 fill-yellow-500" />
+                        <Badge className="bg-primary/15 text-primary">
+                          <Star className="h-3 w-3 mr-1 fill-warning" />
                           Featured
                         </Badge>
                       </div>
@@ -210,7 +210,7 @@ const PortfolioSection: React.FC<PortfolioSectionProps> = ({
                       <Button 
                         variant="ghost" 
                         size="sm" 
-                        className="h-8 w-8 p-0 text-destructive dark:text-red-400 hover:text-destructive dark:hover:text-red-400 hover:bg-red-500/10"
+                        className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
                         onClick={() => handleDeleteItem(item.id)}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -306,7 +306,7 @@ const PortfolioSection: React.FC<PortfolioSectionProps> = ({
                 placeholder="e.g., Stadium Show — FOH System Build"
               />
               {form.formState.errors.title && (
-                <p className="text-sm text-destructive dark:text-red-400 mt-1">
+                <p className="text-sm text-destructive mt-1">
                   {form.formState.errors.title.message}
                 </p>
               )}
@@ -371,7 +371,7 @@ const PortfolioSection: React.FC<PortfolioSectionProps> = ({
                   placeholder="https://example.com/project"
                 />
                 {form.formState.errors.url && (
-                  <p className="text-sm text-destructive dark:text-red-400 mt-1">
+                  <p className="text-sm text-destructive mt-1">
                     {form.formState.errors.url.message}
                   </p>
                 )}
@@ -386,7 +386,7 @@ const PortfolioSection: React.FC<PortfolioSectionProps> = ({
                 placeholder="https://example.com/image.jpg"
               />
               {form.formState.errors.image_url && (
-                <p className="text-sm text-destructive dark:text-red-400 mt-1">
+                <p className="text-sm text-destructive mt-1">
                   {form.formState.errors.image_url.message}
                 </p>
               )}

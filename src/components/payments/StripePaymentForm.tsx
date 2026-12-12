@@ -82,7 +82,7 @@ const StripePaymentFormInner: React.FC<StripePaymentFormProps> = ({
       </div>
 
       {errorMessage && (
-        <div className="p-3 bg-destructive/10 border border-destructive/30 rounded-md text-red-800 text-sm">
+        <div className="p-3 bg-destructive/10 border border-destructive/30 rounded-md text-destructive text-sm">
           {errorMessage}
         </div>
       )}
@@ -140,7 +140,7 @@ const StripePaymentForm: React.FC<StripePaymentFormProps> = (props) => {
     return (
       <Card>
         <CardContent className="pt-6">
-          <div className="p-4 bg-destructive/10 border border-destructive/30 rounded-md text-red-800">
+          <div className="p-4 bg-destructive/10 border border-destructive/30 rounded-md text-destructive">
             <p className="font-medium">Payment initialization failed</p>
             <p className="text-sm mt-1">{error}</p>
           </div>

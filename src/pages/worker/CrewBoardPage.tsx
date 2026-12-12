@@ -381,7 +381,7 @@ const CrewBoardPage: React.FC = () => {
               <div key={l.swap_id} className="text-sm rounded p-2 border border-dashed border-muted-foreground/40">
                 <p className="font-medium inline-flex items-center gap-1.5 text-muted-foreground">
                   <Repeat2 className="w-3.5 h-3.5" /> Swap available
-                  {l.sweetener_cents > 0 && <span className="text-emerald-600 dark:text-emerald-400">+{money(l.sweetener_cents / 100)} sweetener</span>}
+                  {l.sweetener_cents > 0 && <span className="text-success">+{money(l.sweetener_cents / 100)} sweetener</span>}
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   You're one credential short of claiming it:{' '}
@@ -469,7 +469,7 @@ const CrewBoardPage: React.FC = () => {
                       </p>
                       {o.notes && <p className="text-xs text-muted-foreground mt-1 bg-muted rounded p-2">{o.notes}</p>}
                       {matched && shift && o.gas_share_cents > 0 && bailKeptCents(shift.starts_at, o.gas_share_cents * (myRequest?.seats_needed ?? 1), bailPolicy) > 0 && (
-                        <p className="text-xs text-amber-600 mt-1">
+                        <p className="text-xs text-primary mt-1">
                           Inside the {bailPolicy.windowHours}h bail window — leaving keeps {money(bailKeptCents(shift.starts_at, o.gas_share_cents * (myRequest?.seats_needed ?? 1), bailPolicy) / 100)} of your share committed.
                         </p>
                       )}
@@ -554,7 +554,7 @@ const CrewBoardPage: React.FC = () => {
                       )}
                       {p.notes && <p className="text-xs text-muted-foreground mt-1 bg-muted rounded p-2">{p.notes}</p>}
                       {myMembership && shift && p.share_cents > 0 && bailKeptCents(shift.starts_at, p.share_cents * myMembership.spots_needed, bailPolicy) > 0 && (
-                        <p className="text-xs text-amber-600 mt-1">
+                        <p className="text-xs text-primary mt-1">
                           Inside the {bailPolicy.windowHours}h bail window — leaving keeps {money(bailKeptCents(shift.starts_at, p.share_cents * myMembership.spots_needed, bailPolicy) / 100)} of your share committed.
                         </p>
                       )}

@@ -262,7 +262,7 @@ const AvailabilityEditor: React.FC = () => {
                 <div key={w.id} className="flex items-center justify-between p-3 rounded-lg border border-border bg-card">
                   <div className="flex items-center space-x-3">
                     {w.is_available
-                      ? <CheckCircle className="h-5 w-5 text-emerald-500" />
+                      ? <CheckCircle className="h-5 w-5 text-success" />
                       : <XCircle className="h-5 w-5 text-destructive" />}
                     <div>
                       <p className="font-medium text-sm">

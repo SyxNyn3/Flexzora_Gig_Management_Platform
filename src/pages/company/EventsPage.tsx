@@ -20,9 +20,9 @@ import { CalendarDays, MapPin, Plus, Rss, Users } from 'lucide-react';
 const statusTone: Record<ProductionEvent['status'], string> = {
   draft: 'bg-muted text-foreground/80',
   published: 'bg-primary/15 text-primary',
-  in_progress: 'bg-green-500/15 text-emerald-500 dark:text-green-400',
-  completed: 'bg-secondary/15 text-purple-800',
-  cancelled: 'bg-red-500/15 text-destructive dark:text-red-400',
+  in_progress: 'bg-success/15 text-success',
+  completed: 'bg-secondary/15 text-secondary',
+  cancelled: 'bg-destructive/15 text-destructive',
 };
 
 const EventsPage: React.FC = () => {

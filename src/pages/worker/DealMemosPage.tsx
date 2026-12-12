@@ -23,8 +23,8 @@ import { FileSignature, FileDown, CheckCircle2 } from 'lucide-react';
 // an acknowledgment of terms, not a payroll document — the PDF footer says so.
 
 const statusBadge = (s: DealMemo['status']) =>
-  s === 'signed' ? 'bg-green-500/15 text-green-600 border-green-500/30'
-  : s === 'sent' ? 'bg-amber-500/15 text-amber-600 border-amber-500/30'
+  s === 'signed' ? 'bg-success/15 text-success border-success/30'
+  : s === 'sent' ? 'bg-primary/15 text-primary border-primary/30'
   : 'bg-muted text-muted-foreground border-border';
 
 const DealMemoCard: React.FC<{ memo: DealMemo; onChanged: () => void }> = ({ memo, onChanged }) => {

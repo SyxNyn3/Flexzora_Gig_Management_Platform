@@ -124,7 +124,7 @@ const CandidatesPanel: React.FC<Props> = ({ shift, companyId, managerId, onChang
               {confirmed}/{shift.headcount} confirmed
             </Badge>
             {shift.required_cert_codes.map((c) => (
-              <Badge key={c} variant="outline" className="border-amber-300 text-amber-800">{c.replace(/_/g, ' ')} required</Badge>
+              <Badge key={c} variant="outline" className="border-primary text-primary">{c.replace(/_/g, ' ')} required</Badge>
             ))}
           </div>
         </div>
@@ -164,7 +164,7 @@ const CandidatesPanel: React.FC<Props> = ({ shift, companyId, managerId, onChang
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-medium truncate">{c.worker.full_name}</p>
-                      {c.breakdown.roster >= 80 && <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />}
+                      {c.breakdown.roster >= 80 && <Star className="w-3.5 h-3.5 text-primary fill-primary" />}
                     </div>
                     <div className="flex items-center gap-2 mt-0.5">
                       <MatchScoreBadge score={c.score} breakdown={c.breakdown} reasons={c.reasons} size="sm" />

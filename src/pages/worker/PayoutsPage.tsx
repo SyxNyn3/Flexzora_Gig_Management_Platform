@@ -22,10 +22,10 @@ import 'jspdf-autotable';
 import { PageShell, PageHeader, StatGrid } from '@/components/layout/PageShell';
 
 const payoutTone: Record<Payout['status'], string> = {
-  queued: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',
-  processing: 'bg-secondary/15 text-primary dark:text-blue-400 border-primary/30',
-  paid: 'bg-green-500/15 text-emerald-500 dark:text-green-400 border-green-500/30',
-  failed: 'bg-red-500/15 text-destructive dark:text-red-400 border-red-500/30',
+  queued: 'bg-primary/15 text-primary border-primary/30',
+  processing: 'bg-secondary/15 text-primary text-secondary border-primary/30',
+  paid: 'bg-success/15 text-success border-success/30',
+  failed: 'bg-destructive/15 text-destructive border-destructive/30',
 };
 
 const payoutLabel = (status: Payout['status']): string => {
@@ -177,7 +177,7 @@ const PayoutsPage: React.FC = () => {
           <span className="flex items-center gap-2">
             Earnings &amp; payouts
             {IS_PAYMENTS_SANDBOX && (
-              <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+              <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">
                 <FlaskConical className="w-3 h-3 mr-1" />
                 Payments sandbox
               </Badge>
@@ -199,7 +199,7 @@ const PayoutsPage: React.FC = () => {
         <Card>
           <CardContent className="p-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className={`p-2 rounded-md ${connect.payoutsEnabled ? 'bg-green-500/15 text-emerald-500' : 'bg-muted text-muted-foreground'}`}>
+              <div className={`p-2 rounded-md ${connect.payoutsEnabled ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground'}`}>
                 <Wallet className="w-4 h-4" />
               </div>
               <div>
@@ -247,14 +247,14 @@ const PayoutsPage: React.FC = () => {
           {payouts.data.map((p) => (
             <Card key={p.id}>
               <CardContent className="p-3 flex items-center gap-3">
-                <div className={`p-2 rounded-md ${p.method === 'instant' ? 'bg-amber-50 text-amber-500' : 'bg-primary/10 text-primary'}`}>
+                <div className={`p-2 rounded-md ${p.method === 'instant' ? 'bg-primary text-primary' : 'bg-primary/10 text-primary'}`}>
                   {p.method === 'instant' ? <Zap className="w-4 h-4" /> : <Landmark className="w-4 h-4" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-medium truncate">{p.kind === 'iou_transfer' ? 'Crew share settled' : p.invoice?.event?.name ?? 'Shift payout'} · {p.invoice?.company?.name}</p>
                   <p className="text-xs text-muted-foreground dark:text-muted-foreground">
                     {p.kind === 'iou_transfer' ? `${p.invoice?.event?.name ?? 'Call'} — a crew IOU paid to you · ` : ''}{IS_PAYMENTS_SANDBOX && p.status === 'paid' ? SANDBOX_TRANSFER_LABEL : p.method === 'instant' ? 'Instant transfer' : 'ACH'} · {p.paid_at ? `Paid ${format(new Date(p.paid_at), 'MMM d')}` : p.expected_arrival_at ? `Expected ${format(new Date(p.expected_arrival_at), 'MMM d')}` : 'Processing'}
-                    {p.failure_reason && <span className="text-destructive dark:text-red-400"> · {p.failure_reason}</span>}
+                    {p.failure_reason && <span className="text-destructive"> · {p.failure_reason}</span>}
                   </p>
                 </div>
                 <p className="font-semibold">{money(p.amount)}</p>
@@ -280,7 +280,7 @@ const PayoutsPage: React.FC = () => {
                     <p className="font-semibold">{money(inv.total)}</p>
                     <p className="text-xs text-muted-foreground">{money(inv.subtotal)} − {money(inv.platform_fee)} fee</p>
                   </div>
-                  <Badge variant="outline" className={inv.status === 'paid' ? 'bg-green-500/15 text-emerald-500 dark:text-green-400 border-green-500/30' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'}>{inv.status}</Badge>
+                  <Badge variant="outline" className={inv.status === 'paid' ? 'bg-success/15 text-success border-success/30' : 'bg-primary/15 text-primary border-primary/30'}>{inv.status}</Badge>
                   <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Download PDF" onClick={() => downloadInvoicePdf(inv)}>
                     <Download className="w-3.5 h-3.5" />
                   </Button>

@@ -96,7 +96,7 @@ const StripeCheckout: React.FC<StripeCheckoutProps> = ({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center">
-            <Landmark className="mr-2 h-5 w-5 text-amber-500" />
+            <Landmark className="mr-2 h-5 w-5 text-primary" />
             Flexzora Escrow (Sandbox)
           </CardTitle>
           <CardDescription>

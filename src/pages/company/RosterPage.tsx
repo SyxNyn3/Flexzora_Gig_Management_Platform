@@ -15,10 +15,10 @@ import { PayoutReadiness, RosterTier } from '@/lib/types';
 import { Star, Trash2 } from 'lucide-react';
 
 const tierTone: Record<RosterTier, string> = {
-  core: 'bg-amber-500/10 text-amber-800 border-amber-500/30',
-  standby: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30',
+  core: 'bg-primary/10 text-primary border-primary/30',
+  standby: 'bg-success/10 text-success border-success/30',
   preferred: 'bg-primary/15 text-primary border-primary/30',
-  blocked: 'bg-red-500/15 text-destructive dark:text-red-400 border-red-500/30',
+  blocked: 'bg-destructive/15 text-destructive border-destructive/30',
 };
 
 const RosterPage: React.FC = () => {

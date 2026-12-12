@@ -241,7 +241,7 @@ const CopilotPanel: React.FC<Props> = ({ companyId, profileId, docs, onDocSaved,
                 <button
                   key={s}
                   onClick={() => send(s)}
-                  className="text-xs border rounded-full px-3 py-1.5 hover:bg-accent transition-colors"
+                  className="text-xs border rounded-full px-3 py-1.5 hover:bg-accent/90 transition-colors"
                 >
                   {s}
                 </button>

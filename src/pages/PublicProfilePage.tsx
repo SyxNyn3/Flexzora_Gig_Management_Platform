@@ -37,7 +37,7 @@ interface PublicProfile {
 const Stars: React.FC<{ rating: number }> = ({ rating }) => (
   <span className="inline-flex items-center gap-0.5">
     {[1, 2, 3, 4, 5].map((n) => (
-      <Star key={n} className={`w-4 h-4 ${n <= Math.round(rating) ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30'}`} />
+      <Star key={n} className={`w-4 h-4 ${n <= Math.round(rating) ? 'fill-primary text-primary' : 'text-muted-foreground/30'}`} />
     ))}
   </span>
 );
@@ -120,7 +120,7 @@ const PublicProfilePage: React.FC = () => {
                 <div key={i} className="border rounded-md p-3 space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-medium text-sm">{item.title}</p>
-                    {item.is_featured && <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />}
+                    {item.is_featured && <Star className="w-3.5 h-3.5 fill-primary text-primary shrink-0" />}
                   </div>
                   {item.description && <p className="text-xs text-muted-foreground line-clamp-2">{item.description}</p>}
                   <div className="flex items-center gap-3 text-xs text-muted-foreground">

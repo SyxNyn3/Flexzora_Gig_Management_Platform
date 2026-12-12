@@ -18,9 +18,9 @@ interface Props {
 }
 
 const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
-  assigned: { label: 'assigned', cls: 'bg-blue-600' },
-  confirmed: { label: 'confirmed', cls: 'bg-green-600' },
-  declined: { label: 'declined', cls: 'bg-zinc-500' },
+  assigned: { label: 'assigned', cls: 'bg-secondary' },
+  confirmed: { label: 'confirmed', cls: 'bg-success' },
+  declined: { label: 'declined', cls: 'bg-muted' },
 };
 
 const StaffPanel: React.FC<Props> = ({ eventId, companyId }) => {
@@ -104,11 +104,11 @@ const StaffPanel: React.FC<Props> = ({ eventId, companyId }) => {
                   </span>
                 )}
               </div>
-              <Badge className={`${STATUS_BADGE[a.status]?.cls ?? 'bg-zinc-500'} text-xs`}>{a.status}</Badge>
+              <Badge className={`${STATUS_BADGE[a.status]?.cls ?? 'bg-muted'} text-xs`}>{a.status}</Badge>
               <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 {a.status !== 'confirmed' && (
                   <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Confirm" onClick={() => setStatus(a, 'confirmed')}>
-                    <CheckCheck className="w-3.5 h-3.5 text-green-600" />
+                    <CheckCheck className="w-3.5 h-3.5 text-success" />
                   </Button>
                 )}
                 {a.status !== 'declined' && (

@@ -183,7 +183,7 @@ const ShiftForm: React.FC<Props> = ({ eventDate, skills, certTypes, initial, onS
             </p>
           )}
           {guidance && guidance.count >= 3 && guidance.p25 != null && form.hourly_rate < guidance.p25 && (
-            <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-0.5">Below market — underpriced calls fill slower</p>
+            <p className="text-[11px] text-primary mt-0.5">Below market — underpriced calls fill slower</p>
           )}
           {guidance && guidance.count >= 3 && guidance.p75 != null && form.hourly_rate > guidance.p75 && (
             <p className="text-[11px] text-muted-foreground mt-0.5">Above market P75 — premium rate</p>
@@ -224,7 +224,7 @@ const ShiftForm: React.FC<Props> = ({ eventDate, skills, certTypes, initial, onS
           ))}
         </div>
         {form.required_cert_codes.some((c) => c.startsWith('ETCP')) && (
-          <p className="text-xs text-amber-500 mt-1">Only workers with a verified, unexpired ETCP credential will see this call.</p>
+          <p className="text-xs text-primary mt-1">Only workers with a verified, unexpired ETCP credential will see this call.</p>
         )}
       </div>
       <div>

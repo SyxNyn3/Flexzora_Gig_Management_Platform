@@ -99,7 +99,7 @@ const ShiftMarketplacePage: React.FC = () => {
               <p className="font-semibold">{shift.title}</p>
               <Badge variant="secondary">{shift.role_name}</Badge>
               {shift.broadcast_stage === 'roster' && (
-                <Badge variant="outline" className="border-amber-300 text-amber-800"><Star className="w-3 h-3 mr-1" /> Roster early access</Badge>
+                <Badge variant="outline" className="border-primary text-primary"><Star className="w-3 h-3 mr-1" /> Roster early access</Badge>
               )}
               {match && <MatchScoreBadge score={match.score} breakdown={match.breakdown} reasons={match.reasons} size="sm" />}
             </div>
@@ -137,10 +137,10 @@ const ShiftMarketplacePage: React.FC = () => {
       />
 
       {gaps.length > 0 && (
-        <Card className="border-amber-300/50 bg-amber-500/5">
+        <Card className="border-primary/50 bg-primary/5">
           <CardContent className="p-4">
             <p className="text-sm font-medium inline-flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-amber-500" /> Unlock more calls
+              <Sparkles className="w-4 h-4 text-primary" /> Unlock more calls
             </p>
             <div className="mt-2 space-y-1.5">
               {gaps.map((g) => {
@@ -164,7 +164,7 @@ const ShiftMarketplacePage: React.FC = () => {
         <TabsList>
           <TabsTrigger value="market">Marketplace ({visible.length})</TabsTrigger>
           <TabsTrigger value="offers">
-            Direct offers ({offers.length}) {offers.length > 0 && <Zap className="w-3 h-3 ml-1 text-amber-500" />}
+            Direct offers ({offers.length}) {offers.length > 0 && <Zap className="w-3 h-3 ml-1 text-primary" />}
           </TabsTrigger>
           <TabsTrigger value="bookings">My bookings ({bookings.length})</TabsTrigger>
           <TabsTrigger value="pending">Applied ({pending.length})</TabsTrigger>

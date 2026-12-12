@@ -130,26 +130,26 @@ const WorkerApplications: React.FC = () => {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">Response Rate</span>
-                  <span className="font-semibold text-lg text-emerald-500 dark:text-green-400">{stats.responseRate}%</span>
+                  <span className="font-semibold text-lg text-success">{stats.responseRate}%</span>
                 </div>
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center">
-                      <CheckCircle className="h-4 w-4 text-green-500 mr-2" />
+                      <CheckCircle className="h-4 w-4 text-success mr-2" />
                       <span className="text-sm">Accepted</span>
                     </div>
                     <span className="font-medium">{stats.accepted}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center">
-                      <Clock className="h-4 w-4 text-yellow-500 mr-2" />
+                      <Clock className="h-4 w-4 text-warning mr-2" />
                       <span className="text-sm">Pending</span>
                     </div>
                     <span className="font-medium">{stats.pending}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center">
-                      <XCircle className="h-4 w-4 text-red-500 mr-2" />
+                      <XCircle className="h-4 w-4 text-destructive mr-2" />
                       <span className="text-sm">Rejected</span>
                     </div>
                     <span className="font-medium">{stats.rejected}</span>
@@ -165,16 +165,16 @@ const WorkerApplications: React.FC = () => {
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
                 <div className="p-3 bg-primary/10 rounded-lg">
-                  <p className="font-medium text-blue-900">Personalize your cover letter</p>
+                  <p className="font-medium text-secondary">Personalize your cover letter</p>
                   <p className="text-primary">Mention specific skills relevant to each gig</p>
                 </div>
-                <div className="p-3 bg-green-500/10 rounded-lg">
-                  <p className="font-medium text-green-900">Apply early</p>
-                  <p className="text-emerald-500 dark:text-green-400">Early applications get more attention</p>
+                <div className="p-3 bg-success/10 rounded-lg">
+                  <p className="font-medium text-success">Apply early</p>
+                  <p className="text-success">Early applications get more attention</p>
                 </div>
                 <div className="p-3 bg-secondary/10 rounded-lg">
-                  <p className="font-medium text-purple-900">Follow up professionally</p>
-                  <p className="text-purple-400">Send a polite follow-up after 3-5 days</p>
+                  <p className="font-medium text-secondary">Follow up professionally</p>
+                  <p className="text-secondary">Send a polite follow-up after 3-5 days</p>
                 </div>
               </CardContent>
             </Card>

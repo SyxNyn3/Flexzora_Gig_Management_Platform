@@ -341,9 +341,9 @@ const WaitlistForm: React.FC = () => {
   if (verificationSent) {
     return (
       <PageShell>
-        <Card className="rounded-none border-0 bg-zinc-900/70 shadow-2xl backdrop-blur sm:rounded-2xl sm:border sm:border-white/10">
+        <Card className="rounded-none border-0 bg-card/70 shadow-2xl backdrop-blur sm:rounded-2xl sm:border sm:border-border">
           <CardHeader className="text-center">
-            <Mail className="mx-auto mb-3 h-12 w-12 text-amber-400" />
+            <Mail className="mx-auto mb-3 h-12 w-12 text-primary" />
             <CardTitle>Check your inbox</CardTitle>
             <CardDescription>We sent a verification link to {userEmail}.</CardDescription>
           </CardHeader>
@@ -368,9 +368,9 @@ const WaitlistForm: React.FC = () => {
   if (success && alreadyOnList) {
     return (
       <PageShell>
-        <Card className="rounded-none border-0 bg-zinc-900/70 shadow-2xl backdrop-blur sm:rounded-2xl sm:border sm:border-white/10">
+        <Card className="rounded-none border-0 bg-card/70 shadow-2xl backdrop-blur sm:rounded-2xl sm:border sm:border-border">
           <CardHeader className="text-center">
-            <CheckCircle className="mx-auto mb-3 h-14 w-14 text-amber-400" />
+            <CheckCircle className="mx-auto mb-3 h-14 w-14 text-primary" />
             <CardTitle>You're already in the crew</CardTitle>
             <CardDescription>
               That email's already on the founding-crew list — no need to sign up twice.
@@ -379,7 +379,7 @@ const WaitlistForm: React.FC = () => {
           <CardContent className="space-y-6">
             <Button
               onClick={() => navigate('/')}
-              className="w-full bg-amber-400 font-semibold text-zinc-950 hover:bg-amber-300"
+              className="w-full bg-primary font-semibold text-primary-foreground hover:bg-primary-light"
             >
               Return to Home
               <ArrowRight className="ml-2 h-4 w-4" />
@@ -394,25 +394,25 @@ const WaitlistForm: React.FC = () => {
     const text = encodeURIComponent(shareText(referralLink));
     return (
       <PageShell>
-        <Card className="rounded-none border-0 bg-zinc-900/70 shadow-2xl backdrop-blur sm:rounded-2xl sm:border sm:border-white/10">
+        <Card className="rounded-none border-0 bg-card/70 shadow-2xl backdrop-blur sm:rounded-2xl sm:border sm:border-border">
           <CardHeader className="text-center">
-            <CheckCircle className="mx-auto mb-3 h-14 w-14 text-amber-400" />
+            <CheckCircle className="mx-auto mb-3 h-14 w-14 text-primary" />
             <CardTitle>You're in the Founding Crew!</CardTitle>
             <CardDescription>Thanks for helping shape the future of event production.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             {referralStatus && (
-              <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-5 text-center">
-                <p className="text-2xl font-bold text-amber-300">You're #{referralStatus.position} in line</p>
-                <p className="text-amber-200/80">{referralStatus.referral_count} referrals</p>
+              <div className="rounded-xl border border-primary/30 bg-primary/10 p-5 text-center">
+                <p className="text-2xl font-bold text-primary">You're #{referralStatus.position} in line</p>
+                <p className="text-primary/80">{referralStatus.referral_count} referrals</p>
               </div>
             )}
-            <div className="rounded-xl border border-white/10 bg-card/[0.03] p-4">
-              <p className="mb-3 text-sm text-zinc-400">
+            <div className="rounded-xl border border-border bg-card/[0.03] p-4">
+              <p className="mb-3 text-sm text-muted-foreground">
                 Invite concert and corporate event crews to move up together.
               </p>
-              <div className="mb-4 flex items-center justify-between rounded-lg border border-white/10 bg-zinc-950/60 p-3">
-                <code className="truncate text-sm text-zinc-300">{referralLink}</code>
+              <div className="mb-4 flex items-center justify-between rounded-lg border border-border bg-card/60 p-3">
+                <code className="truncate text-sm text-muted-foreground">{referralLink}</code>
                 <Button variant="ghost" size="sm" onClick={copyReferralLink}>
                   <Copy className="h-4 w-4" />
                 </Button>
@@ -434,7 +434,7 @@ const WaitlistForm: React.FC = () => {
             </div>
             <Button
               onClick={() => navigate('/')}
-              className="w-full bg-amber-400 font-semibold text-zinc-950 hover:bg-amber-300"
+              className="w-full bg-primary font-semibold text-primary-foreground hover:bg-primary-light"
             >
               Return to Home
               <ArrowRight className="ml-2 h-4 w-4" />
@@ -447,7 +447,7 @@ const WaitlistForm: React.FC = () => {
                 setReferralCode(null);
                 setReferralStatus(null);
               }}
-              className="w-full text-center text-xs text-zinc-500 underline-offset-2 hover:text-zinc-400 hover:underline"
+              className="w-full text-center text-xs text-muted-foreground underline-offset-2 hover:text-muted-foreground hover:underline"
             >
               Not you? Start a new signup
             </button>
@@ -461,16 +461,16 @@ const WaitlistForm: React.FC = () => {
     <PageShell
       aside={
         <div className="text-center lg:text-left">
-          <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-amber-400 text-2xl font-black text-zinc-950 lg:mx-0">
+          <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-primary text-2xl font-black text-primary-foreground lg:mx-0">
             F
           </div>
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-amber-400">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-primary">
             For the crew, by the crew — private beta
           </p>
-          <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl lg:text-5xl">
+          <h1 className="text-3xl font-black tracking-tight text-foreground sm:text-4xl lg:text-5xl">
             Join the Founding Crew
           </h1>
-          <p className="mt-4 text-lg leading-relaxed text-zinc-400">
+          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
             Flexzora is the operating system for load-in, show call and load-out crews — replacing the Excel sheets
             and text groups. Get early access and help shape it.
           </p>
@@ -480,7 +480,7 @@ const WaitlistForm: React.FC = () => {
               (role) => (
                 <span
                   key={role}
-                  className="rounded-full border border-white/10 bg-card/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-300"
+                  className="rounded-full border border-border bg-card/[0.03] px-3 py-1.5 text-xs font-medium text-muted-foreground"
                 >
                   {role}
                 </span>
@@ -490,16 +490,16 @@ const WaitlistForm: React.FC = () => {
           {stats.total > 0 && (
             <Badge
               variant="outline"
-              className="mt-6 w-fit border-white/15 bg-card/5 px-4 py-1.5 text-sm text-zinc-300"
+              className="mt-6 w-fit border-border bg-card/5 px-4 py-1.5 text-sm text-muted-foreground"
             >
-              <Users className="mr-2 h-4 w-4 text-amber-400" />
+              <Users className="mr-2 h-4 w-4 text-primary" />
               {stats.total.toLocaleString()} crew &amp; companies already lined up
             </Badge>
           )}
         </div>
       }
     >
-      <Card className="rounded-none border-0 bg-zinc-900/70 shadow-2xl backdrop-blur sm:rounded-2xl sm:border sm:border-white/10">
+      <Card className="rounded-none border-0 bg-card/70 shadow-2xl backdrop-blur sm:rounded-2xl sm:border sm:border-border">
         <CardHeader>
           <CardTitle className="text-2xl">Get on the list</CardTitle>
           <CardDescription>
@@ -509,7 +509,7 @@ const WaitlistForm: React.FC = () => {
         </CardHeader>
         <CardContent>
           {referredBy && (
-            <Alert className="mb-5 border-amber-400/30 bg-amber-400/10 text-amber-100">
+            <Alert className="mb-5 border-primary/30 bg-primary/10 text-primary">
               <AlertDescription>You were referred by a friend — you'll both get priority access.</AlertDescription>
             </Alert>
           )}
@@ -539,7 +539,7 @@ const WaitlistForm: React.FC = () => {
                     <SelectItem value="company">Production company</SelectItem>
                   </SelectContent>
                 </Select>
-                {errors.role_interest && <p className="mt-1 text-sm text-red-400">{errors.role_interest.message}</p>}
+                {errors.role_interest && <p className="mt-1 text-sm text-destructive">{errors.role_interest.message}</p>}
               </div>
               <Field label="Email address" error={errors.email?.message}>
                 <Input type="email" placeholder="you@example.com" autoComplete="email" {...register('email')} />
@@ -567,31 +567,31 @@ const WaitlistForm: React.FC = () => {
               </label>
             </div>
             {phone.trim().length > 5 && (
-              <label className="flex items-start gap-3 rounded-lg border border-white/10 bg-card/[0.03] p-4">
+              <label className="flex items-start gap-3 rounded-lg border border-border bg-card/[0.03] p-4">
                 <Checkbox
                   checked={watch('sms_consent')}
                   onCheckedChange={(checked) => setValue('sms_consent', checked === true)}
                 />
-                <span className="text-sm text-zinc-300">
+                <span className="text-sm text-muted-foreground">
                   Text me when matching calls drop — calls move fast, SMS moves faster
                 </span>
               </label>
             )}
             {role === 'worker' && (
-              <div className="space-y-5 rounded-lg border border-amber-400/20 bg-amber-400/[0.03] p-4 sm:p-5">
+              <div className="space-y-5 rounded-lg border border-primary/20 bg-primary/[0.03] p-4 sm:p-5">
                 <div>
-                  <h3 className="text-lg font-semibold text-white">Your crew card</h3>
-                  <p className="mt-1 text-sm text-zinc-400">
+                  <h3 className="text-lg font-semibold text-foreground">Your crew card</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
                     This is your ticket ahead — tap everything that applies. Companies will match calls to
                     this card.
                   </p>
-                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-foreground/10">
                     <div
-                      className="h-full rounded-full bg-amber-400 transition-all duration-500"
+                      className="h-full rounded-full bg-primary transition-all duration-500"
                       style={{ width: `${completeness}%` }}
                     />
                   </div>
-                  <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-amber-400/80">
+                  <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-primary/80">
                     Card {completeness}% complete{completeness >= 70 ? ' — top of the pile' : ' — fill it out, move up the list'}
                   </p>
                 </div>
@@ -657,7 +657,7 @@ const WaitlistForm: React.FC = () => {
                     setValue('companies_worked', companies.filter((c) => c.name !== key), { shouldDirty: true })
                   }
                 />
-                <div className="space-y-3 rounded-lg border border-white/10 bg-card/[0.03] p-4">
+                <div className="space-y-3 rounded-lg border border-border bg-card/[0.03] p-4">
                   <label className="flex items-start gap-3">
                     <Checkbox
                       checked={hasOwnBusiness}
@@ -666,7 +666,7 @@ const WaitlistForm: React.FC = () => {
                         if (checked !== true) setValue('business_arrangement', undefined);
                       }}
                     />
-                    <span className="text-sm text-zinc-300">I have my own business</span>
+                    <span className="text-sm text-muted-foreground">I have my own business</span>
                   </label>
                   {hasOwnBusiness && (
                     <>
@@ -719,7 +719,7 @@ const WaitlistForm: React.FC = () => {
                   }}
                 />
                 {favoriteMarkets.length > 0 && (
-                  <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-amber-400/80">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-primary/80">
                     Your top 3: {favoriteMarkets.join(' · ')}
                   </p>
                 )}
@@ -767,12 +767,12 @@ const WaitlistForm: React.FC = () => {
                         ))}
                       </SelectContent>
                     </Select>
-                    <label className="mt-2 flex items-center gap-2.5 rounded-md border border-white/10 bg-card/[0.03] px-3 py-2.5">
+                    <label className="mt-2 flex items-center gap-2.5 rounded-md border border-border bg-card/[0.03] px-3 py-2.5">
                       <Checkbox
                         checked={watch('willing_farther')}
                         onCheckedChange={(checked) => setValue('willing_farther', checked === true)}
                       />
-                      <span className="text-xs text-zinc-300">I'd go farther for the right call</span>
+                      <span className="text-xs text-muted-foreground">I'd go farther for the right call</span>
                     </label>
                   </div>
                   <div>
@@ -802,7 +802,7 @@ const WaitlistForm: React.FC = () => {
                     </Select>
                   </div>
                 </div>
-                <div className="space-y-3 rounded-lg border border-white/10 bg-card/[0.03] p-4">
+                <div className="space-y-3 rounded-lg border border-border bg-card/[0.03] p-4">
                   <label className="flex items-start gap-3">
                     <Checkbox
                       checked={watch('has_passport')}
@@ -814,7 +814,7 @@ const WaitlistForm: React.FC = () => {
                         }
                       }}
                     />
-                    <span className="text-sm text-zinc-300">I have a current passport</span>
+                    <span className="text-sm text-muted-foreground">I have a current passport</span>
                   </label>
                   {hasPassport && (
                     <label className="ml-7 flex items-start gap-3">
@@ -825,7 +825,7 @@ const WaitlistForm: React.FC = () => {
                           if (checked !== true) setValue('departure_readiness', undefined);
                         }}
                       />
-                      <span className="text-sm text-zinc-300">Willing to work overseas</span>
+                      <span className="text-sm text-muted-foreground">Willing to work overseas</span>
                     </label>
                   )}
                   {hasPassport && overseasWilling && (
@@ -916,7 +916,7 @@ const WaitlistForm: React.FC = () => {
                 </SelectContent>
               </Select>
             </div>
-            <label className="flex items-start gap-3 rounded-lg border border-white/10 bg-card/[0.03] p-4">
+            <label className="flex items-start gap-3 rounded-lg border border-border bg-card/[0.03] p-4">
               <Checkbox
                 checked={watch('beta_tester')}
                 onCheckedChange={(checked) => setValue('beta_tester', checked === true)}
@@ -926,8 +926,8 @@ const WaitlistForm: React.FC = () => {
                 the first real calls.
               </span>
             </label>
-            <div className="space-y-4 border-t border-white/10 pt-5">
-              <h3 className="text-lg font-semibold text-white">Help us build a better platform</h3>
+            <div className="space-y-4 border-t border-border pt-5">
+              <h3 className="text-lg font-semibold text-foreground">Help us build a better platform</h3>
               <Field label="How did this signup feel?">
                 <Textarea
                   rows={3}
@@ -953,12 +953,12 @@ const WaitlistForm: React.FC = () => {
             <Button
               type="submit"
               disabled={loading}
-              className="h-12 w-full bg-amber-400 text-base font-semibold text-zinc-950 hover:bg-amber-300"
+              className="h-12 w-full bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/90"
             >
               {loading ? 'Processing...' : 'Join the Founding Crew'}
               <ArrowRight className="ml-2 h-5 w-5" />
             </Button>
-            <p className="text-center text-sm text-zinc-500">
+            <p className="text-center text-sm text-muted-foreground">
               By joining, you agree to receive updates about Flexzora. We'll never spam you or share your information.
             </p>
           </form>
@@ -969,16 +969,16 @@ const WaitlistForm: React.FC = () => {
 };
 
 const PageShell: React.FC<{ children: React.ReactNode; aside?: React.ReactNode }> = ({ children, aside }) => (
-  <div className="dark relative min-h-screen overflow-x-hidden bg-[#0A0A0B] text-zinc-100">
+  <div className="dark relative min-h-screen overflow-x-hidden bg-background text-muted-foreground">
     <div
       className="pointer-events-none absolute inset-0 opacity-[0.04]"
       style={{
         backgroundImage:
-          'linear-gradient(rgba(255,255,255,0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.6) 1px, transparent 1px)',
+          'linear-gradient(hsl(var(--foreground) / 0.07) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--foreground) / 0.07) 1px, transparent 1px)',
         backgroundSize: '56px 56px',
       }}
     />
-    <div className="pointer-events-none absolute -top-32 left-1/2 h-[400px] w-[700px] -translate-x-1/2 rounded-full bg-amber-400/10 blur-[120px]" />
+    <div className="pointer-events-none absolute -top-32 left-1/2 h-[400px] w-[700px] -translate-x-1/2 rounded-full bg-primary/10 blur-[120px]" />
     <div className="relative mx-auto w-full max-w-6xl px-0 py-0 sm:px-6 sm:py-12 lg:px-8">
       {aside ? (
         <div className="grid gap-10 px-5 py-10 sm:px-0 sm:py-0 lg:grid-cols-2 lg:gap-16 lg:py-8">
@@ -995,7 +995,7 @@ const Field: React.FC<{ label: string; error?: string; children: React.ReactNode
   <div>
     <Label>{label}</Label>
     <div className="mt-1">{children}</div>
-    {error && <p className="mt-1 text-sm text-red-400">{error}</p>}
+    {error && <p className="mt-1 text-sm text-destructive">{error}</p>}
   </div>
 );
 /** Type-and-add token list — chips toggle `active` on tap, X removes. */
@@ -1019,7 +1019,7 @@ const TokenList: React.FC<{
   return (
     <div>
       <Label>{label}</Label>
-      {hint && <p className="mt-1 text-xs text-zinc-500">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
       <div className="mt-2 flex gap-2">
         <Input
           value={draft}
@@ -1043,8 +1043,8 @@ const TokenList: React.FC<{
               key={t.key}
               className={`inline-flex items-center rounded-md border text-sm font-medium ${
                 t.active
-                  ? 'border-amber-400 bg-amber-400/15 text-amber-300'
-                  : 'border-white/15 text-zinc-300'
+                  ? 'border-primary bg-primary/15 text-primary'
+                  : 'border-border text-muted-foreground'
               }`}
             >
               {onToggle ? (
@@ -1058,7 +1058,7 @@ const TokenList: React.FC<{
                 type="button"
                 onClick={() => onRemove(t.key)}
                 aria-label={`Remove ${t.key}`}
-                className="pr-2 text-zinc-500 hover:text-white"
+                className="pr-2 text-muted-foreground hover:text-foreground"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -1086,8 +1086,8 @@ const CrewRolePicker: React.FC<{
      mirrors ChipGroup: amber fill when on, ghost outline when off */
   const chipClass = (on: boolean) =>
     on
-      ? 'bg-amber-400 font-medium text-zinc-950 hover:bg-amber-300'
-      : 'border-white/15 text-zinc-300 hover:bg-card/5 hover:text-white';
+      ? 'bg-primary font-medium text-primary-foreground hover:bg-primary-light'
+      : 'border-border text-muted-foreground hover:bg-card/5 hover:text-foreground';
 
   return (
     <div>
@@ -1099,8 +1099,8 @@ const CrewRolePicker: React.FC<{
           return (
             <div
               key={group.label}
-              className={`overflow-hidden rounded-xl border bg-zinc-900/40 transition-colors ${
-                open ? 'border-amber-400/40' : 'border-white/10'
+              className={`overflow-hidden rounded-xl border bg-card/40 transition-colors ${
+                open ? 'border-primary/40' : 'border-border'
               }`}
             >
               <button
@@ -1110,7 +1110,7 @@ const CrewRolePicker: React.FC<{
                 className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left"
               >
                 <div className="min-w-0">
-                  <span className="font-display text-sm font-semibold uppercase tracking-wide text-white">
+                  <span className="font-display text-sm font-semibold uppercase tracking-wide text-foreground">
                     {group.label}
                   </span>
                   {picked.length > 0 ? (
@@ -1118,20 +1118,20 @@ const CrewRolePicker: React.FC<{
                       {picked.map((seat) => (
                         <span
                           key={seat.value}
-                          className="rounded-full bg-amber-400/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-amber-300"
+                          className="rounded-full bg-primary/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-primary"
                         >
                           {seat.label}
                         </span>
                       ))}
                     </span>
                   ) : (
-                    <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
+                    <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
                       Tap to pick seats
                     </span>
                   )}
                 </div>
                 <ChevronDown
-                  className={`mt-0.5 h-4 w-4 shrink-0 text-amber-400/80 transition-transform duration-300 ${
+                  className={`mt-0.5 h-4 w-4 shrink-0 text-primary/80 transition-transform duration-300 ${
                     open ? 'rotate-180' : ''
                   }`}
                 />
@@ -1145,7 +1145,7 @@ const CrewRolePicker: React.FC<{
                     transition={{ duration: 0.3, ease: 'easeOut' }}
                     className="overflow-hidden"
                   >
-                    <div className="flex flex-wrap gap-2 border-t border-white/10 px-4 py-3">
+                    <div className="flex flex-wrap gap-2 border-t border-border px-4 py-3">
                       {'allLabel' in group && (
                         <Button
                           type="button"
@@ -1217,8 +1217,8 @@ const ChipGroup: React.FC<{
             onClick={() => onToggle(value)}
             className={
               selected.includes(value)
-                ? 'bg-amber-400 font-medium text-zinc-950 hover:bg-amber-300'
-                : 'border-white/15 text-zinc-300 hover:bg-card/5 hover:text-white'
+                ? 'bg-primary font-medium text-primary-foreground hover:bg-primary-light'
+                : 'border-border text-muted-foreground hover:bg-card/5 hover:text-foreground'
             }
           >
             {text}

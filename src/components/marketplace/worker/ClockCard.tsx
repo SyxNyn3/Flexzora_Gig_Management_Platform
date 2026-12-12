@@ -117,7 +117,7 @@ const ClockCard: React.FC<Props> = ({ assignment, onChanged }) => {
   if (!shift) return null;
 
   return (
-    <div className="rounded-lg border bg-card p-4 shadow-sm" style={{ borderLeft: `4px solid ${shift.event?.color ?? '#2563eb'}` }}>
+    <div className="rounded-lg border bg-card p-4 shadow-sm" style={{ borderLeft: `4px solid ${shift.event?.color ?? 'hsl(var(--secondary))'}` }}>
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-semibold">{shift.title}</p>
@@ -161,7 +161,7 @@ const ClockCard: React.FC<Props> = ({ assignment, onChanged }) => {
           </Button>
         ) : <span />}
         {ts?.status === 'disputed' && (
-          <Badge variant="outline" className="bg-red-500/15 text-destructive dark:text-red-400">Under dispute review</Badge>
+          <Badge variant="outline" className="bg-destructive/15 text-destructive">Under dispute review</Badge>
         )}
         <Button asChild variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground">
           <Link to={`/shifts/${shift.id}/crew`}><Users className="w-3.5 h-3.5 mr-1" /> Crew — rides, bunks, grub, board</Link>

@@ -26,9 +26,9 @@ import {
 //                to mark a vacation week or a string of personal dates)
 
 const STATUS_META: Record<AvailabilityDayStatus, { label: string; cell: string; dot: string }> = {
-  available: { label: 'Available', cell: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300', dot: 'bg-emerald-500' },
-  unavailable: { label: 'Unavailable', cell: 'bg-red-500/15 text-red-700 dark:text-red-300', dot: 'bg-red-500' },
-  tentative: { label: 'Tentative', cell: 'bg-amber-500/15 text-amber-700 dark:text-amber-300', dot: 'bg-amber-500' },
+  available: { label: 'Available', cell: 'bg-success/15 text-success', dot: 'bg-success' },
+  unavailable: { label: 'Unavailable', cell: 'bg-destructive/15 text-destructive', dot: 'bg-destructive' },
+  tentative: { label: 'Tentative', cell: 'bg-primary/15 text-primary', dot: 'bg-primary' },
 };
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -214,9 +214,9 @@ const AvailabilityCalendar: React.FC = () => {
                 onClick={() => handleDayClick(dayStr)}
                 title={row?.note || (isHoliday ? holidays.get(dayStr) : undefined) || undefined}
                 className={`relative ${large ? 'h-11 text-sm' : 'h-7 text-[11px]'} rounded-sm transition-colors ${
-                  row ? STATUS_META[row.status].cell : 'hover:bg-accent'
+                  row ? STATUS_META[row.status].cell : 'hover:bg-accent/90'
                 } ${isToday ? 'ring-1 ring-primary' : ''} ${isSelected ? 'ring-2 ring-foreground' : ''} ${
-                  !row && isHoliday ? 'underline decoration-dotted decoration-amber-500/70' : ''
+                  !row && isHoliday ? 'underline decoration-dotted decoration-primary/70' : ''
                 }`}
               >
                 {dayNum}
@@ -244,7 +244,7 @@ const AvailabilityCalendar: React.FC = () => {
                   key={v}
                   type="button"
                   onClick={() => setView(v)}
-                  className={`px-3 py-1 text-xs font-medium capitalize ${view === v ? 'bg-primary text-primary-foreground' : 'bg-transparent text-muted-foreground hover:bg-accent'}`}
+                  className={`px-3 py-1 text-xs font-medium capitalize ${view === v ? 'bg-primary text-primary-foreground' : 'bg-transparent text-muted-foreground hover:bg-accent/90'}`}
                 >
                   {v === 'year' ? 'Year' : 'Month'}
                 </button>

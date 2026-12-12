@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest"
+    "test": "vitest",
+    "check:palette": "node scripts/check-palette.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.2",

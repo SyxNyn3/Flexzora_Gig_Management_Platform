@@ -20,8 +20,8 @@ const money = (cents: number) =>
 
 const statusTone: Record<WorkerInvoice['status'], string> = {
   draft: 'bg-muted text-muted-foreground',
-  sent: 'bg-blue-500/10 text-blue-700 dark:text-blue-300',
-  paid: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+  sent: 'bg-secondary/10 text-secondary',
+  paid: 'bg-success/10 text-success',
   void: 'bg-destructive/10 text-destructive',
 };
 

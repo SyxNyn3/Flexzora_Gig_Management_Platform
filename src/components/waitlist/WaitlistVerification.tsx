@@ -121,8 +121,8 @@ const WaitlistVerification: React.FC = () => {
         <div className="max-w-md mx-auto">
           <Card className="shadow-xl border-0">
             <CardHeader className="text-center pb-6">
-              <div className="w-16 h-16 bg-red-500/15 rounded-full flex items-center justify-center mx-auto mb-4">
-                <AlertTriangle className="w-8 h-8 text-destructive dark:text-red-400" />
+              <div className="w-16 h-16 bg-destructive/15 rounded-full flex items-center justify-center mx-auto mb-4">
+                <AlertTriangle className="w-8 h-8 text-destructive" />
               </div>
               <CardTitle className="text-2xl font-bold">Verification Failed</CardTitle>
               <CardDescription className="text-lg">We couldn't verify your email address</CardDescription>
@@ -156,8 +156,8 @@ const WaitlistVerification: React.FC = () => {
       <div className="max-w-md mx-auto">
         <Card className="shadow-xl border-0 animate-fade-in">
           <CardHeader className="text-center pb-6">
-            <div className="w-16 h-16 bg-green-500/15 rounded-full flex items-center justify-center mx-auto mb-4">
-              <CheckCircle className="w-8 h-8 text-emerald-500 dark:text-green-400" />
+            <div className="w-16 h-16 bg-success/15 rounded-full flex items-center justify-center mx-auto mb-4">
+              <CheckCircle className="w-8 h-8 text-success" />
             </div>
             <CardTitle className="text-2xl font-bold">
               {alreadyVerified ? 'Already Verified!' : 'Email Verified!'}
@@ -169,12 +169,12 @@ const WaitlistVerification: React.FC = () => {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="bg-green-500/10 p-6 rounded-lg border border-green-500/30">
-              <h3 className="text-lg font-semibold text-emerald-500 dark:text-green-400 mb-3 flex items-center">
+            <div className="bg-success/10 p-6 rounded-lg border border-success/30">
+              <h3 className="text-lg font-semibold text-success mb-3 flex items-center">
                 <CheckCircle className="w-5 h-5 mr-2" />
                 You're officially on the waitlist!
               </h3>
-              <p className="text-emerald-500 dark:text-green-400 mb-4">
+              <p className="text-success mb-4">
                 We'll keep you updated on our progress and let you know when you get early access to FlexZora.
               </p>
             </div>
@@ -223,7 +223,7 @@ const WaitlistVerification: React.FC = () => {
               <p className="text-muted-foreground mb-4">
                 Keep an eye on your inbox for exclusive updates and be ready for early access!
               </p>
-              <Button onClick={() => navigate('/')} className="bg-gradient-to-r from-blue-600 to-amber-400">
+              <Button onClick={() => navigate('/')} className="bg-gradient-to-r from-secondary to-primary">
                 Return to Home
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Button>

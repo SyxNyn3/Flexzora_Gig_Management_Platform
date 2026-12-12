@@ -15,8 +15,8 @@ interface Props {
 const stageLabel: Record<Shift['broadcast_stage'], string> = { none: 'Draft', roster: 'Roster only', public: 'Public' };
 
 const fillTone = (confirmed: number, headcount: number) => {
-  if (confirmed >= headcount) return 'border-green-500/40 bg-green-500/10';
-  if (confirmed > 0) return 'border-amber-300 bg-amber-50';
+  if (confirmed >= headcount) return 'border-success/40 bg-success/10';
+  if (confirmed > 0) return 'border-primary bg-primary';
   return 'border-border bg-card';
 };
 
@@ -94,7 +94,7 @@ const RosterBoard: React.FC<Props> = ({ event, selectedShiftId, onSelectShift, o
                         <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{stageLabel[shift.broadcast_stage]}</Badge>
                         {pending > 0 && <Badge variant="outline" className="text-[10px] px-1.5 py-0">{pending} pending</Badge>}
                         {shift.required_cert_codes.map((c) => (
-                          <Badge key={c} variant="outline" className="text-[10px] px-1.5 py-0 border-amber-300 text-amber-800">{c.replace(/_/g, ' ')}</Badge>
+                          <Badge key={c} variant="outline" className="text-[10px] px-1.5 py-0 border-primary text-primary">{c.replace(/_/g, ' ')}</Badge>
                         ))}
                       </div>
                     </button>

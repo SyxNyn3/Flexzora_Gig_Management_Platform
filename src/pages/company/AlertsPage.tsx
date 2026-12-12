@@ -28,7 +28,7 @@ const severityClass = (s: CompanyAlert['severity']) =>
   s === 'urgent'
     ? 'border-destructive/60 bg-destructive/5'
     : s === 'warning'
-      ? 'border-amber-500/50 bg-amber-500/5'
+      ? 'border-primary/50 bg-primary/5'
       : '';
 
 const severityBadge = (s: CompanyAlert['severity']) =>

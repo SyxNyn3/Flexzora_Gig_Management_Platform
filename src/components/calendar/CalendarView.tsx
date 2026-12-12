@@ -273,10 +273,10 @@ const CalendarView: React.FC = () => {
 
   const getPriorityColor = (priority: 'low' | 'medium' | 'high') => {
     switch (priority) {
-      case 'high': return '#EF4444';
-      case 'medium': return '#F59E0B';
-      case 'low': return '#10B981';
-      default: return '#3B82F6';
+      case 'high': return 'hsl(var(--destructive))';
+      case 'medium': return 'hsl(var(--warning))';
+      case 'low': return 'hsl(var(--success))';
+      default: return 'hsl(var(--secondary))';
     }
   };
 
@@ -333,7 +333,7 @@ const CalendarView: React.FC = () => {
   };
 
   const eventStyleGetter = (event: CalendarEvent) => {
-    let backgroundColor = '#3174ad';
+    let backgroundColor = 'hsl(var(--secondary))';
     
     if (event.type === 'note') {
       backgroundColor = (event.resource as CalendarNote).color;
@@ -342,21 +342,21 @@ const CalendarView: React.FC = () => {
       // Completion is stored in metadata.completed — the top-level field
       // never existed, so completed reminders never rendered gray.
       if (reminder.metadata?.completed) {
-        backgroundColor = '#6B7280'; // Gray for completed
+        backgroundColor = 'hsl(var(--muted-foreground))'; // Gray for completed
       } else {
         switch (reminder.priority) {
-          case 'high': backgroundColor = '#EF4444'; break;
-          case 'medium': backgroundColor = '#F59E0B'; break;
-          case 'low': backgroundColor = '#10B981'; break;
+          case 'high': backgroundColor = 'hsl(var(--destructive))'; break;
+          case 'medium': backgroundColor = 'hsl(var(--warning))'; break;
+          case 'low': backgroundColor = 'hsl(var(--success))'; break;
         }
       }
     } else {
       // Gig events
       switch (event.status) {
-        case 'published': backgroundColor = '#2563eb'; break;
-        case 'in_progress': backgroundColor = '#16a34a'; break;
-        case 'completed': backgroundColor = '#6b7280'; break;
-        case 'accepted': backgroundColor = '#059669'; break;
+        case 'published': backgroundColor = 'hsl(var(--secondary))'; break;
+        case 'in_progress': backgroundColor = 'hsl(var(--success))'; break;
+        case 'completed': backgroundColor = 'hsl(var(--muted-foreground))'; break;
+        case 'accepted': backgroundColor = 'hsl(var(--success))'; break;
       }
     }
 
@@ -375,13 +375,13 @@ const CalendarView: React.FC = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'published': return 'bg-primary/15 text-primary';
-      case 'in_progress': return 'bg-green-500/15 text-emerald-500 dark:text-green-400';
+      case 'in_progress': return 'bg-success/15 text-success';
       case 'completed': return 'bg-muted text-foreground/90';
-      case 'accepted': return 'bg-emerald-100 text-emerald-800';
-      case 'note': return 'bg-secondary/15 text-purple-800';
-      case 'high': return 'bg-red-500/15 text-destructive dark:text-red-400';
-      case 'medium': return 'bg-amber-500/15 text-amber-600 dark:text-amber-400';
-      case 'low': return 'bg-green-500/15 text-emerald-500 dark:text-green-400';
+      case 'accepted': return 'bg-success text-success';
+      case 'note': return 'bg-secondary/15 text-secondary';
+      case 'high': return 'bg-destructive/15 text-destructive';
+      case 'medium': return 'bg-primary/15 text-primary';
+      case 'low': return 'bg-success/15 text-success';
       default: return 'bg-muted text-foreground/90';
     }
   };
@@ -498,11 +498,11 @@ const CalendarView: React.FC = () => {
                 <span>Gigs</span>
               </div>
               <div className="flex items-center">
-                <div className="w-4 h-4 bg-green-600 rounded mr-2"></div>
+                <div className="w-4 h-4 bg-success rounded mr-2"></div>
                 <span>In Progress</span>
               </div>
               <div className="flex items-center">
-                <div className="w-4 h-4 bg-purple-600 rounded mr-2"></div>
+                <div className="w-4 h-4 bg-secondary rounded mr-2"></div>
                 <span>Notes</span>
               </div>
               <div className="flex items-center">
@@ -556,7 +556,7 @@ const CalendarView: React.FC = () => {
                       size="sm"
                       variant="outline"
                       onClick={() => deleteItem(selectedEvent)}
-                      className="text-destructive dark:text-red-400 hover:text-destructive dark:hover:text-red-400"
+                      className="text-destructive hover:text-destructive"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -765,7 +765,7 @@ const CalendarView: React.FC = () => {
                   {['#3B82F6', '#10B981', '#8B5CF6', '#F59E0B', '#EF4444', '#6B7280'].map((color) => (
                     <button
                       key={color}
-                      className={`w-8 h-8 rounded-full border-2 ${noteColor === color ? 'border-gray-800' : 'border-input'}`}
+                      className={`w-8 h-8 rounded-full border-2 ${noteColor === color ? 'border-border' : 'border-input'}`}
                       style={{ backgroundColor: color }}
                       onClick={() => setNoteColor(color)}
                     />

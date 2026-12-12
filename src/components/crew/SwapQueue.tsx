@@ -62,7 +62,7 @@ export default function SwapQueue({ eventId }: { eventId: string }) {
                 <div className="min-w-0">
                   <p className="font-medium truncate">
                     {r.requester?.full_name ?? 'Crew'} → {(r as { shift?: { title?: string } }).shift?.title ?? 'call'}
-                    {r.sweetener_cents > 0 && <span className="text-emerald-600 dark:text-emerald-400"> +{money(r.sweetener_cents / 100)} sweetener</span>}
+                    {r.sweetener_cents > 0 && <span className="text-success"> +{money(r.sweetener_cents / 100)} sweetener</span>}
                   </p>
                   <p className="text-xs text-muted-foreground truncate">
                     {claim

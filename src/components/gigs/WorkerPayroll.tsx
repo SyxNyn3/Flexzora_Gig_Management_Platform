@@ -228,10 +228,10 @@ const WorkerPayroll: React.FC<WorkerPayrollProps> = ({ gigId, gigTitle, workers 
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'paid': return 'bg-emerald-500/10 text-green-800';
+      case 'paid': return 'bg-success/10 text-success';
       case 'approved': return 'bg-primary/10 text-primary';
-      case 'pending': return 'bg-amber-500/10 text-yellow-800';
-      case 'disputed': return 'bg-destructive/10 text-red-800';
+      case 'pending': return 'bg-primary/10 text-warning';
+      case 'disputed': return 'bg-destructive/10 text-destructive';
       default: return 'bg-muted text-foreground';
     }
   };
@@ -295,7 +295,7 @@ const WorkerPayroll: React.FC<WorkerPayrollProps> = ({ gigId, gigTitle, workers 
             <CheckCircle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-emerald-500">${paidPayments.toLocaleString()}</div>
+            <div className="text-2xl font-bold text-success">${paidPayments.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">
               {payments.filter(p => p.status === 'paid').length} payments completed
             </p>
@@ -308,7 +308,7 @@ const WorkerPayroll: React.FC<WorkerPayrollProps> = ({ gigId, gigTitle, workers 
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">${pendingPayments.toLocaleString()}</div>
+            <div className="text-2xl font-bold text-warning">${pendingPayments.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">
               {payments.filter(p => p.status === 'pending' || p.status === 'approved').length} payments pending
             </p>
@@ -384,7 +384,7 @@ const WorkerPayroll: React.FC<WorkerPayrollProps> = ({ gigId, gigTitle, workers 
                         <Button
                           size="sm"
                           onClick={() => updatePaymentStatus(payment.id, 'paid')}
-                          className="bg-green-600 hover:bg-green-700"
+                          className="bg-success hover:bg-success/90"
                         >
                           Pay Now
                         </Button>

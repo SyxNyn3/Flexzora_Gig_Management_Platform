@@ -216,7 +216,7 @@ const FeedManager: React.FC<Props> = ({ companyId, profileId, events }) => {
                 <CalendarDays className="w-4 h-4 text-muted-foreground shrink-0" />
                 <span className="text-sm font-medium">{f.label ?? describe(f)}</span>
                 <Badge variant="outline" className="text-[10px]">{f.scope}</Badge>
-                {!f.is_active && <Badge variant="outline" className="text-[10px] border-red-500 text-red-500">revoked</Badge>}
+                {!f.is_active && <Badge variant="outline" className="text-[10px] border-destructive text-destructive">revoked</Badge>}
                 <span className="flex-1" />
                 <Switch checked={f.is_active} onCheckedChange={(v) => setActive(f, v)} />
               </div>

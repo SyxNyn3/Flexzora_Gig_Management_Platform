@@ -194,19 +194,19 @@ const GigDetails: React.FC = () => {
   const getApplicationStatusIcon = (status: string) => {
     switch (status) {
       case 'accepted':
-        return <CheckCircle className="h-5 w-5 text-green-500" />;
+        return <CheckCircle className="h-5 w-5 text-success" />;
       case 'rejected':
-        return <XCircle className="h-5 w-5 text-red-500" />;
+        return <XCircle className="h-5 w-5 text-destructive" />;
       default:
-        return <AlertCircle className="h-5 w-5 text-yellow-500" />;
+        return <AlertCircle className="h-5 w-5 text-warning" />;
     }
   };
 
   const getApplicationStatusColor = (status: string) => {
     switch (status) {
-      case 'accepted': return 'bg-green-500/15 text-emerald-500 dark:text-green-400';
-      case 'rejected': return 'bg-red-500/15 text-destructive dark:text-red-400';
-      case 'pending': return 'bg-amber-500/15 text-amber-600 dark:text-amber-400';
+      case 'accepted': return 'bg-success/15 text-success';
+      case 'rejected': return 'bg-destructive/15 text-destructive';
+      case 'pending': return 'bg-primary/15 text-primary';
       default: return 'bg-muted text-foreground/90';
     }
   };
@@ -480,7 +480,7 @@ const GigDetails: React.FC = () => {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">
-                  <Star className="h-5 w-5 mr-2 text-yellow-500" />
+                  <Star className="h-5 w-5 mr-2 text-warning" />
                   Worker Rating
                 </CardTitle>
               </CardHeader>

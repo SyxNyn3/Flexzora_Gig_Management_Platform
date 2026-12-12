@@ -114,7 +114,7 @@ export default function FeedPage() {
         subtitle="Every call, alert and message — one place."
       />
       {loading && <p className="text-muted-foreground">Loading…</p>}
-      {loadError && <p className="text-sm text-amber-600 dark:text-amber-400 mb-4">{loadError}</p>}
+      {loadError && <p className="text-sm text-primary mb-4">{loadError}</p>}
       {!loading && items.length === 0 && (
         <Card><CardContent className="py-8 text-center text-muted-foreground">
           Nothing yet — when calls, alerts and messages come in, they land here.
