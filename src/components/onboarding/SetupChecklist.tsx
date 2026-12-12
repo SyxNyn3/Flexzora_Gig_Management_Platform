@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { supabase } from '@/lib/supabase';
-import { getConnectStatus, payoutSetupStep } from '@/lib/connect';
+import { fetchOnboardingCompanies } from '@/lib/ledger';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCompanyMemberships } from '@/hooks/useMarketplace';
 
@@ -12,7 +12,7 @@ import { useCompanyMemberships } from '@/hooks/useMarketplace';
  * a real signal (a row that exists), never a flag the user set themselves.
  */
 
-interface Step { label: string; to: string; done: boolean; hint?: string }
+interface Step { label: string; to: string; done: boolean; hint?: string; optional?: boolean }
 
 export default function SetupChecklist() {
   const { profile, user } = useAuth();
@@ -73,28 +73,57 @@ export default function SetupChecklist() {
           },
         ]);
       } else {
-        const { count: apps } = await supabase
-          .from('gig_applications').select('id', { count: 'exact', head: true })
+        // UX-3 worker checklist — self-management first. Signals are real
+        // rows only: gig_offers proves an offer actually arrived (the ingest
+        // token is auto-generated at signup, so its presence proves nothing),
+        // offer_rules proves rules exist, worker_skills+phone is the crew card.
+        const { count: offers } = await supabase
+          .from('gig_offers').select('id', { count: 'exact', head: true })
           .eq('worker_id', profile.id);
+        const { count: rules } = await supabase
+          .from('offer_rules').select('id', { count: 'exact', head: true })
+          .eq('worker_id', profile.id).eq('enabled', true);
         const { count: skills } = await supabase
           .from('worker_skills').select('id', { count: 'exact', head: true })
           .eq('worker_id', profile.id);
-        const connect = await getConnectStatus();
-        const { data: oneConn } = await supabase
-          .from('one_connections').select('profile_id')
-          .eq('profile_id', profile.id).maybeSingle();
+        const companies = await fetchOnboardingCompanies();
         if (cancelled) return;
-        const payout = payoutSetupStep(connect.data, connect.error != null);
+        const hasSkills = (skills ?? 0) > 0;
+        const hasPhone = !!profile.phone;
+        const crewHint = !hasSkills && !hasPhone
+          ? 'Add your skills, markets, and a phone number for call texts.'
+          : !hasSkills
+            ? 'Add your skills and markets.'
+            : 'Add a phone number for call texts.';
         setSteps([
-          { label: 'Fill out your crew card (skills, markets)', to: '/profile', done: (skills ?? 0) > 0 },
-          { label: 'Add a phone number for call texts', to: '/profile', done: !!profile.phone },
-          { label: 'Apply to your first gig', to: '/gigs', done: (apps ?? 0) > 0 },
-          { label: 'Set up payouts to get paid', to: '/payouts', done: payout.done, hint: payout.hint },
           {
-            label: 'Connect your apps (Calendar, Sheets, QuickBooks…)',
-            to: '/integrations',
-            done: !!oneConn,
-            hint: 'Sync shifts, documents, and invoices — optional but recommended.',
+            // Optional seam: when the catalog thin slice (C2-1) ships, this
+            // step's link becomes the company picker and its done-signal a
+            // worker_companies row. Until then it links to the existing
+            // per-company surface and never gates checklist retirement.
+            label: 'Add your companies',
+            to: '/start-pack',
+            done: (companies.data?.length ?? 0) > 0,
+            optional: true,
+            hint: 'Who do you work for? Your companies, rates, and start packs live here.',
+          },
+          {
+            label: 'Forward your gig email',
+            to: '/offers',
+            done: (offers ?? 0) > 0,
+            hint: 'Forward offer emails to your private Flexzora address — calls land here automatically.',
+          },
+          {
+            label: 'Set your AI rules',
+            to: '/offers',
+            done: (rules ?? 0) > 0,
+            hint: 'Tell Flexzora your minimum rate, travel limit, and which calls to accept or decline — your AI answers by your rules.',
+          },
+          {
+            label: 'Fill out your crew card',
+            to: '/profile',
+            done: hasSkills && hasPhone,
+            hint: crewHint,
           },
         ]);
       }
@@ -104,14 +133,19 @@ export default function SetupChecklist() {
     // re-runs exactly when the RPC resolves, not on every render.
   }, [user, profile, memberships]);
 
-  if (!steps || steps.every((s) => s.done)) return null;
-  const doneCount = steps.filter((s) => s.done).length;
+  // Optional steps (companies, pre-catalog) render but never count toward
+  // the denominator or block retirement — the checklist retires when every
+  // gating step is done.
+  if (!steps) return null;
+  const gating = steps.filter((s) => !s.optional);
+  if (!gating.length || gating.every((s) => s.done)) return null;
+  const doneCount = gating.filter((s) => s.done).length;
 
   return (
     <Card className="border-primary/30 bg-primary/5">
       <CardHeader className="pb-2">
         <CardTitle className="text-base">
-          Get set up — {doneCount}/{steps.length} done
+          Get set up — {doneCount}/{gating.length} done
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
@@ -126,6 +160,7 @@ export default function SetupChecklist() {
             </span>
             <span>
               {s.label}
+              {s.optional && <span className="text-xs text-muted-foreground"> (optional)</span>}
               {s.hint && <span className="block text-xs text-muted-foreground">{s.hint}</span>}
             </span>
           </Link>
