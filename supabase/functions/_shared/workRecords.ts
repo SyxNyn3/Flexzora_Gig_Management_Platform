@@ -7,22 +7,39 @@ import { offerCallWindow } from "./offerWindow.ts";
  * work records are the booking target; marketplace shift_assignments and
  * legacy gigs are NOT).
  *
- * Downstream contracts this file serves (WR-6 — read before extending):
- *  - Reminders sweep (map P3-2): reads work_records where status='booked'
- *    and starts_at in horizon; payload = starts_at, timezone,
- *    venue_name, venue_address, dress_code, requirements, company_name,
- *    title. Dedupe via crew_alerts.dedupe_key.
- *  - Clock (WR-5): clock_in_at/out, break_minutes, completion fields on
- *    the record itself — never timesheets.
- *  - Invoice draft (catalog C3-1): fires when status='completed' AND
- *    hours_confirmed_at set; inputs = clock window or scheduled window
- *    (end_estimated flags the latter), break_minutes, rate_amount/
- *    rate_unit, worker_company_id + company_name, field_sources.
- *  - Google Calendar: calendar_events is the ONLY Google-facing surface.
- *    The projection trigger (migration 20261231060000) maintains exactly
- *    one event per record; nothing here writes calendar_events directly.
- *  - Briefing (map P3-2): record briefing reads the reminder payload +
- *    notes; generate_shift_briefing stays assignment-bound, untouched.
+ * Downstream attachment contracts (WR-6 — read before extending):
+ *  1. Reminders sweep (consumer: map P3-2). The sweep reads
+ *     work_records where status='booked' and starts_at within the
+ *     reminder horizon — supported by work_records_sweep_idx
+ *     (worker_id, status, starts_at). Reminder payload fields:
+ *     starts_at, timezone, venue_name, venue_address, dress_code,
+ *     requirements, company_name, title. Dedupe keys:
+ *     `work_record:reminder:{id}:{offset}` (e.g. 24h, 3h) via
+ *     crew_alerts.dedupe_key. Times render in record timezone when set,
+ *     else worker timezone — never UTC. The sweep itself is P3-2.
+ *  2. Clock attachment (consumer: WR-5, built). clock_in_at/out,
+ *     break_minutes, completed_at, completion_source,
+ *     hours_confirmed_at live on the record — never timesheets. Future
+ *     break events (P4-1) add a child table keyed by work_record_id;
+ *     do not pre-create it.
+ *  3. Completion → invoice draft (consumer: catalog C3-1). When a
+ *     self-mode record reaches status='completed' AND
+ *     hours_confirmed_at is set, C3-1's invoice_draft_from_work_record
+ *     (p_work_record_id) may create exactly one draft — idempotent per
+ *     record; C3-1 owns the unique index on its side. Inputs it may
+ *     rely on: clock window or scheduled window (end_estimated flags
+ *     the latter), break_minutes, rate_amount/rate_unit,
+ *     worker_company_id + company_name, field_sources. Nothing in
+ *     worker_invoices; no trigger fires invoicing in Phase 1.
+ *  4. Google Calendar sync (consumer: existing push trigger; built via
+ *     WR-3 projection). calendar_events is the ONLY Google-facing
+ *     surface; work records never write to Google directly. Record
+ *     edits propagate record → projection → Google. Google-side edits
+ *     do NOT write back to records in Phase 1 (one-way).
+ *  5. Briefing (consumer: map P3-2). generate_shift_briefing is
+ *     assignment-bound and stays so — do not modify it. A
+ *     record-based briefing reads the reminder payload fields (item 1)
+ *     plus notes.
  */
 
 export interface ConvertibleOffer {
