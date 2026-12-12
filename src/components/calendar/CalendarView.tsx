@@ -116,7 +116,14 @@ const CalendarView: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [showEventDialog, setShowEventDialog] = useState(false);
   const [showAddDialog, setShowAddDialog] = useState(false);
-  const [currentView, setCurrentView] = useState<View>(Views.MONTH);
+  // UI-4: below sm the month grid is unusable one-handed — default to the
+  // agenda list (react-big-calendar's built-in view, no new deps). Users can
+  // still switch to Month/Week/Day manually at any width.
+  const [currentView, setCurrentView] = useState<View>(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches
+      ? Views.AGENDA
+      : Views.MONTH,
+  );
   const [currentDate, setCurrentDate] = useState(new Date());
 
   // Fetch calendar events from Supabase — range follows the active view so

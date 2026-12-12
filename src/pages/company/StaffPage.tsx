@@ -148,7 +148,7 @@ const StaffPage: React.FC = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
+                  <TableHead className="sticky left-0 z-20 bg-card">Name</TableHead>
                   <TableHead>Title</TableHead>
                   <TableHead>Department</TableHead>
                   <TableHead>Contact</TableHead>
@@ -160,8 +160,8 @@ const StaffPage: React.FC = () => {
               </TableHeader>
               <TableBody>
                 {members.map((m) => (
-                  <TableRow key={m.id} className={m.is_active ? '' : 'opacity-50'}>
-                    <TableCell className="font-medium">{m.full_name}</TableCell>
+                  <TableRow key={m.id} className={`group ${m.is_active ? '' : 'opacity-50`}`}>
+                    <TableCell className="font-medium sticky left-0 z-10 bg-card group-hover:bg-muted/50">{m.full_name}</TableCell>
                     <TableCell>{m.title ?? '—'}</TableCell>
                     <TableCell>{m.department ?? '—'}</TableCell>
                     <TableCell className="text-xs">
@@ -177,7 +177,7 @@ const StaffPage: React.FC = () => {
                       <Switch checked={m.is_active} onCheckedChange={(v) => setActive(m, v)} />
                     </TableCell>
                     <TableCell>
-                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => openEdit(m)}>
+                      <Button size="sm" variant="ghost" className="h-11 w-11 p-0 sm:h-7 sm:w-7" onClick={() => openEdit(m)}>
                         <Pencil className="w-3.5 h-3.5" />
                       </Button>
                     </TableCell>

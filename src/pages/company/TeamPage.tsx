@@ -203,7 +203,7 @@ const TeamPage: React.FC = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Member</TableHead>
+                  <TableHead className="sticky left-0 z-20 bg-card">Member</TableHead>
                   <TableHead>Role</TableHead>
                   <TableHead>Joined</TableHead>
                   {canManage && <TableHead className="w-40" />}
@@ -214,8 +214,8 @@ const TeamPage: React.FC = () => {
                   const isSelf = m.profile_id === profile?.id;
                   const busy = busyId === m.profile_id;
                   return (
-                    <TableRow key={m.profile_id}>
-                      <TableCell>
+                    <TableRow key={m.profile_id} className="group">
+                      <TableCell className="sticky left-0 z-10 bg-card group-hover:bg-muted/50">
                         <div className="flex items-center gap-3">
                           <UserRound className="h-5 w-5 text-muted-foreground" />
                           <div>
@@ -256,7 +256,7 @@ const TeamPage: React.FC = () => {
                         <TableCell>
                           <Button
                             variant="ghost"
-                            size="sm"
+                            size="sm" className="max-sm:min-h-[44px]"
                             disabled={busy}
                             onClick={() => removeMember(m)}
                           >
