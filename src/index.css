@@ -319,12 +319,42 @@ p {
   background: hsl(var(--muted-foreground) / 0.5);
 }
 
-/* Smooth transitions */
-* {
+/* Smooth transitions — scoped to interactive surfaces (UI-6). The old
+   global `* { transition: … }` rule animated color/background/border/
+   shadow on EVERY element on EVERY state change, which was a measurable
+   scroll-jank source on low-end devices. Elements that already carry a
+   Tailwind transition-* utility keep it (class specificity wins); this
+   rule is the fallback for raw interactive elements that relied on the
+   global behavior for hover/focus feedback. */
+a,
+button,
+[role='button'],
+[role='link'],
+[role='tab'],
+[role='menuitem'],
+[role='option'],
+input,
+select,
+textarea,
+summary,
+.card-hover {
   transition: color 0.25s cubic-bezier(0.4, 0, 0.2, 1),
               background-color 0.25s cubic-bezier(0.4, 0, 0.2, 1),
               border-color 0.25s cubic-bezier(0.4, 0, 0.2, 1),
               box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Reduced motion: kill the glass sheen fade, hover lift, and card
+   lift so state changes are instant for users who opt out. */
+@media (prefers-reduced-motion: reduce) {
+  .glass::before {
+    display: none;
+  }
+  .card-hover,
+  .card-hover:hover {
+    transition: none;
+    transform: none;
+  }
 }
 
 /* Focus styles */
@@ -475,13 +505,15 @@ p {
 
 /* Hover lift — deeper shadow + slightly brighter rim. Kept inside the
    components layer so it composes with .glass rather than being overridden
-   by utility box-shadows. */
-.glass:hover {
-  box-shadow:
-    inset 0 1px 0 hsl(var(--glass-highlight) / var(--glass-highlight-opacity)),
-    inset 0 -1px 0 hsl(var(--glass-highlight) / calc(var(--glass-highlight-opacity) * 0.35)),
-    var(--glass-shadow),
-    0 16px 48px hsl(0 0% 0% / 0.28);
+   by utility box-shadows. Disabled under prefers-reduced-motion (UI-6). */
+@media (prefers-reduced-motion: no-preference) {
+  .glass:hover {
+    box-shadow:
+      inset 0 1px 0 hsl(var(--glass-highlight) / var(--glass-highlight-opacity)),
+      inset 0 -1px 0 hsl(var(--glass-highlight) / calc(var(--glass-highlight-opacity) * 0.35)),
+      var(--glass-shadow),
+      0 16px 48px hsl(0 0% 0% / 0.28);
+  }
 }
 
 /* Subtle inner refraction line used on thicker glass slabs */
@@ -562,3 +594,17 @@ p {
   color: hsl(var(--destructive-dark));
 }
 
+
+/* Glass blur budget on small screens (UI-6): 24–36px backdrop blur is a
+   scroll-jank source on low-end Android. Below md we drop to 16px base /
+   20px strong; desktop keeps the full cinematic blur. Placed at the end
+   of the file so it wins the cascade over the .glass-strong override in
+   @layer components (same specificity, later wins). */
+@media (max-width: 767px) {
+  .glass {
+    --glass-blur: 16px;
+  }
+  .glass-strong {
+    --glass-blur: 20px;
+  }
+}

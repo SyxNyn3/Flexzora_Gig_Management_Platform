@@ -569,7 +569,7 @@ const Navbar: React.FC = () => {
       )}
 
       {/* Desktop sidebar — w-60 expanded ↔ w-16 icon rail (UI-1). */}
-      <aside className={`glass hidden md:flex flex-col shrink-0 sticky top-0 h-screen transition-[width] duration-200 ${rail ? 'w-16' : 'w-60'}`}>
+      <aside className={`glass hidden md:flex flex-col shrink-0 sticky top-0 h-screen transition-[width] duration-200 motion-reduce:transition-none ${rail ? 'w-16' : 'w-60'}`}>
         <div className={`flex items-center border-b border-border/60 h-16 ${rail ? 'justify-center px-2' : 'justify-between px-4'}`}>
           {rail ? (
             <Link to="/dashboard" aria-label="Flexzora dashboard" className="w-8 h-8 bg-gradient-to-br from-zinc-500 to-zinc-900 rounded-lg flex items-center justify-center shrink-0">
