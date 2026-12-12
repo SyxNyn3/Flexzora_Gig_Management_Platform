@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -48,7 +48,62 @@ const Navbar: React.FC = () => {
   // UX-7: the bell is a link to /feed — FeedPage is the single inbox and
   // marks notifications read on open. NotificationCenter is no longer
   // rendered here (component file kept for now).
+  // UI-2 drawer mechanics: `mobileOpen` is the semantic flag (Escape,
+  // scroll-lock, focus); `drawerMounted`/`drawerShown` drive the mount +
+  // slide animation so close animates before unmount.
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [drawerMounted, setDrawerMounted] = useState(false);
+  const [drawerShown, setDrawerShown] = useState(false);
+  const hamburgerRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
+  const isDesktop = useMediaQuery('(min-width: 768px)');
+
+  const openDrawer = () => {
+    setMobileOpen(true);
+    setDrawerMounted(true);
+    // Double rAF: paint the off-canvas position first so the slide-in
+    // transition actually runs (motion-safe: variant honors reduced-motion).
+    requestAnimationFrame(() => requestAnimationFrame(() => setDrawerShown(true)));
+  };
+
+  const closeDrawer = () => {
+    if (!mobileOpen) return;
+    setMobileOpen(false);
+    setDrawerShown(false);
+    // Match the 200ms transition below; unmount after it finishes.
+    window.setTimeout(() => setDrawerMounted(false), 200);
+  };
+
+  // Escape closes; body scroll-locks while open; focus moves into the
+  // drawer on open and returns to the hamburger on close.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeDrawer();
+    };
+    document.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    // Focus the close (X) button — first meaningful control in the drawer.
+    drawerRef.current?.querySelector<HTMLElement>('button[aria-label="Close menu"]')?.focus();
+    const hamburger = hamburgerRef.current;
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+      hamburger?.focus();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mobileOpen]);
+
+  // Crossing into the desktop band unmounts the drawer instantly — no
+  // exit animation needed and no scroll-lock may leak across the resize.
+  useEffect(() => {
+    if (isDesktop && mobileOpen) {
+      setMobileOpen(false);
+      setDrawerMounted(false);
+      setDrawerShown(false);
+    }
+  }, [isDesktop, mobileOpen]);
   // Real unread count for the badge — was hardcoded to 3, which showed a
   // phantom count whenever the panel was actually empty.
   const { data: notifications } = useNotifications(profile?.id);
@@ -165,15 +220,17 @@ const Navbar: React.FC = () => {
   // `railMode` is only ever true for the desktop aside — the mobile
   // drawer always renders the expanded list.
 
-  const navLinkExpanded = (item: NavItem, indented: boolean, key: string) => {
+  const navLinkExpanded = (item: NavItem, indented: boolean, key: string, inDrawer: boolean) => {
     const Icon = item.icon;
     const active = isItemActive(item);
     return (
       <Link
         key={key}
         to={`${item.path}${item.search ?? ''}`}
-        onClick={() => setMobileOpen(false)}
+        onClick={closeDrawer}
         className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+          inDrawer ? 'min-h-[44px]' : ''
+        } ${
           indented ? 'pl-9' : ''
         } ${
           active
@@ -213,13 +270,13 @@ const Navbar: React.FC = () => {
     );
   };
 
-  const navLink = (item: NavItem, indented: boolean, key: string, railMode: boolean, sectionPrefix?: string) =>
-    railMode ? navLinkRail(item, key, sectionPrefix) : navLinkExpanded(item, indented, key);
+  const navLink = (item: NavItem, indented: boolean, key: string, railMode: boolean, sectionPrefix?: string, inDrawer = false) =>
+    railMode ? navLinkRail(item, key, sectionPrefix) : navLinkExpanded(item, indented, key, inDrawer);
 
   // Collapsible section header (expanded mode only — rail renders a
   // divider instead). Real <button> with aria-expanded; the chevron
   // rotates on open.
-  const sectionToggle = (label: string, anyActive: boolean, open: boolean, key: string) => (
+  const sectionToggle = (label: string, anyActive: boolean, open: boolean, key: string, inDrawer = false) => (
     <button
       key={key}
       type="button"
@@ -227,6 +284,8 @@ const Navbar: React.FC = () => {
       aria-controls={`nav-section-${key}`}
       onClick={() => toggleSection(label, open)}
       className={`w-full flex items-center justify-between px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider transition-colors ${
+        inDrawer ? 'min-h-[44px]' : ''
+      } ${
         anyActive ? 'text-primary' : 'text-muted-foreground/70 hover:text-foreground'
       }`}
     >
@@ -240,7 +299,7 @@ const Navbar: React.FC = () => {
     <div key={key} className="mx-3 my-2 border-t border-border/60" aria-hidden="true" />
   );
 
-  const workerNavList = (railMode: boolean) => (
+  const workerNavList = (railMode: boolean, inDrawer: boolean) => (
     <>
       {workerNavSections.map((section) => {
         const anyActive = section.items.some(isItemActive);
@@ -258,22 +317,22 @@ const Navbar: React.FC = () => {
         if (section.items.length === 1) {
           return (
             <div key={section.label} className="pt-2">
-              {navLink(section.items[0], false, section.label, false)}
+              {navLink(section.items[0], false, section.label, false, undefined, inDrawer)}
             </div>
           );
         }
         return (
           <div key={section.label}>
-            {sectionToggle(section.label, anyActive, open, section.label)}
+            {sectionToggle(section.label, anyActive, open, section.label, inDrawer)}
             {open && (
               <div id={`nav-section-${section.label}`} className="space-y-1">
-                {section.items.map((item) => navLink(item, true, item.path + (item.search ?? ''), false))}
+                {section.items.map((item) => navLink(item, true, item.path + (item.search ?? ''), false, undefined, inDrawer))}
               </div>
             )}
           </div>
         );
       })}
-      {profile?.role === 'admin' && navLink(waitlistItem, false, 'admin-waitlist', railMode)}
+      {profile?.role === 'admin' && navLink(waitlistItem, false, 'admin-waitlist', railMode, undefined, inDrawer)}
       {isWorkerSide && isCompanySide && companyGroupItems.length > 0 && (
         railMode ? (
           <div>
@@ -282,10 +341,10 @@ const Navbar: React.FC = () => {
           </div>
         ) : (
           <div>
-            {sectionToggle('Company', companyGroupItems.some(isItemActive), openSections['Company'] ?? companyGroupItems.some(isItemActive), 'company')}
+            {sectionToggle('Company', companyGroupItems.some(isItemActive), openSections['Company'] ?? companyGroupItems.some(isItemActive), 'company', inDrawer)}
             {(openSections['Company'] ?? companyGroupItems.some(isItemActive)) && (
               <div id="nav-section-company" className="space-y-1">
-                {companyGroupItems.map((item) => navLink(item, true, 'co-' + item.path, false))}
+                {companyGroupItems.map((item) => navLink(item, true, 'co-' + item.path, false, undefined, inDrawer))}
               </div>
             )}
           </div>
@@ -296,16 +355,16 @@ const Navbar: React.FC = () => {
 
   // Company-only shell: the flat list, unchanged destinations. Rail mode
   // shows icons with tooltips; expanded shows the flat list as before.
-  const companyNavList = (railMode: boolean) => (
+  const companyNavList = (railMode: boolean, inDrawer: boolean) => (
     <>
-      {companyNavItems.map((item) => navLink(item, false, item.path, railMode))}
-      {profile?.role === 'admin' && navLink(waitlistItem, false, 'admin-waitlist', railMode)}
+      {companyNavItems.map((item) => navLink(item, false, item.path, railMode, undefined, inDrawer))}
+      {profile?.role === 'admin' && navLink(waitlistItem, false, 'admin-waitlist', railMode, undefined, inDrawer)}
     </>
   );
 
-  const navList = (railMode: boolean) => (
-    <nav className={`flex-1 overflow-y-auto px-3 py-4 ${railMode ? 'space-y-1' : 'space-y-1'}`}>
-      {isWorkerSide ? workerNavList(railMode) : companyNavList(railMode)}
+  const navList = (railMode: boolean, inDrawer = false) => (
+    <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+      {isWorkerSide ? workerNavList(railMode, inDrawer) : companyNavList(railMode, inDrawer)}
     </nav>
   );
 
@@ -313,15 +372,19 @@ const Navbar: React.FC = () => {
   // tooltips; the account avatar doubles as the menu trigger (footer
   // icons only + account avatar only per UI-1 spec — exactly one Feed
   // entry, the badged button, in both modes).
-  const footerExpanded = (
+  // inDrawer bumps every footer row to the 44px touch-target minimum;
+  // desktop keeps the compact density.
+  const footerExpanded = (inDrawer: boolean) => (
     <div className="border-t border-border/60 p-3 space-y-2">
       {/* UX-1 footer destinations: Feed (bell → /feed lands in UX-7),
           Profile & settings, Integrations. UI-2 deduped the Feed rows —
           the badged button below is the single Feed entry. */}
       <Link
         to="/profile"
-        onClick={() => setMobileOpen(false)}
+        onClick={closeDrawer}
         className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+          inDrawer ? 'min-h-[44px]' : ''
+        } ${
           location.pathname === '/profile'
             ? 'text-primary bg-primary/10'
             : 'text-muted-foreground hover:text-foreground hover:bg-accent'
@@ -332,8 +395,10 @@ const Navbar: React.FC = () => {
       </Link>
       <Link
         to="/integrations"
-        onClick={() => setMobileOpen(false)}
+        onClick={closeDrawer}
         className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+          inDrawer ? 'min-h-[44px]' : ''
+        } ${
           location.pathname.startsWith('/integrations')
             ? 'text-primary bg-primary/10'
             : 'text-muted-foreground hover:text-foreground hover:bg-accent'
@@ -346,8 +411,8 @@ const Navbar: React.FC = () => {
         <Button
           variant="ghost"
           size="sm"
-          className="relative flex-1 justify-start"
-          onClick={() => { setMobileOpen(false); navigate('/feed'); }}
+          className={`relative flex-1 justify-start ${inDrawer ? 'min-h-[44px]' : ''}`}
+          onClick={() => { closeDrawer(); navigate('/feed'); }}
         >
           <Bell className="w-4 h-4 mr-2" />
           Feed
@@ -358,7 +423,7 @@ const Navbar: React.FC = () => {
           )}
         </Button>
       </div>
-      <AccountMenu railMode={false} />
+      <AccountMenu railMode={false} inDrawer={inDrawer} />
     </div>
   );
 
@@ -406,7 +471,7 @@ const Navbar: React.FC = () => {
     </div>
   );
 
-  const footer = user ? (rail ? footerRail : footerExpanded) : null;
+  const footer = user ? (rail ? footerRail : footerExpanded(false)) : null;
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -416,7 +481,16 @@ const Navbar: React.FC = () => {
       <div className="md:hidden fixed top-0 inset-x-0 z-40 glass glass-strong">
         <div className="flex items-center justify-between h-14 px-4">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" className="px-2" onClick={() => setMobileOpen(true)} aria-label="Open menu">
+            <Button
+              ref={hamburgerRef}
+              variant="ghost"
+              size="sm"
+              className="px-2 min-h-[44px] min-w-[44px]"
+              onClick={openDrawer}
+              aria-label="Open menu"
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-nav-drawer"
+            >
               <Menu className="w-5 h-5" />
             </Button>
             <Link to="/dashboard" className="flex items-center space-x-2">
@@ -446,33 +520,46 @@ const Navbar: React.FC = () => {
         </div>
       </div>
 
-      {/* Mobile drawer overlay — UI-2 mechanics (animation, Escape,
-          scroll-lock, focus management) land in the next commit; the
-          structure below already renders the same grouped nav. */}
-      {mobileOpen && (
-        <div className="md:hidden fixed inset-0 z-50 bg-black/60" onClick={() => setMobileOpen(false)}>
+      {/* Mobile drawer — UI-2: slide animation (motion-safe honors
+          prefers-reduced-motion), Escape/backdrop/X/destination-tap all
+          close, body scroll-lock + focus in/out handled by the effect
+          above, rows ≥44px, width capped at 85vw. */}
+      {drawerMounted && (
+        <div
+          className={`md:hidden fixed inset-0 z-50 bg-black/60 transition-opacity duration-200 ${
+            drawerShown ? 'opacity-100' : 'opacity-0'
+          }`}
+          onClick={closeDrawer}
+        >
           <aside
-            className="glass absolute left-0 top-0 h-full w-72 max-w-[85vw] flex flex-col"
+            id="mobile-nav-drawer"
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation"
+            className={`glass absolute left-0 top-0 h-full w-72 max-w-[85vw] flex flex-col transition-transform duration-200 ease-out motion-reduce:transition-none ${
+              drawerShown ? 'translate-x-0' : '-translate-x-full'
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between h-14 px-4 border-b border-border/60">
-              <Link to="/dashboard" className="flex items-center space-x-2" onClick={() => setMobileOpen(false)}>
+              <Link to="/dashboard" className="flex items-center space-x-2" onClick={closeDrawer}>
                 <div className="w-7 h-7 bg-gradient-to-br from-zinc-500 to-zinc-900 rounded-lg flex items-center justify-center">
                   <span className="text-white font-bold text-sm">F</span>
                 </div>
                 <span className="text-lg font-bold">Flex<span className="text-amber-400">zora</span></span>
               </Link>
-              <Button variant="ghost" size="sm" className="px-2" onClick={() => setMobileOpen(false)} aria-label="Close menu">
+              <Button variant="ghost" size="sm" className="px-2 min-h-[44px] min-w-[44px]" onClick={closeDrawer} aria-label="Close menu">
                 <X className="w-5 h-5" />
               </Button>
             </div>
-            {user && navList(false)}
-            {user ? footerExpanded : (
+            {user && navList(false, true)}
+            {user ? footerExpanded(true) : (
               <div className="border-t border-border/60 p-3 space-y-2">
-                <Button variant="outline" className="w-full" onClick={() => { setMobileOpen(false); navigate('/auth'); }}>
+                <Button variant="outline" className="w-full min-h-[44px]" onClick={() => { closeDrawer(); navigate('/auth'); }}>
                   Sign In
                 </Button>
-                <Button className="w-full bg-gradient-to-r from-blue-600 to-amber-400" onClick={() => { setMobileOpen(false); navigate('/auth?mode=signup'); }}>
+                <Button className="w-full min-h-[44px] bg-gradient-to-r from-blue-600 to-amber-400" onClick={() => { closeDrawer(); navigate('/auth?mode=signup'); }}>
                   Sign Up
                 </Button>
               </div>
@@ -555,7 +642,7 @@ const Navbar: React.FC = () => {
 
 // Account dropdown — extracted so the rail can render the avatar-only
 // trigger while expanded keeps the full name/email row. Same menu items.
-const AccountMenu: React.FC<{ railMode: boolean }> = ({ railMode }) => {
+const AccountMenu: React.FC<{ railMode: boolean; inDrawer?: boolean }> = ({ railMode, inDrawer }) => {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   const handleSignOut = async () => {
@@ -575,7 +662,7 @@ const AccountMenu: React.FC<{ railMode: boolean }> = ({ railMode }) => {
             </Avatar>
           </button>
         ) : (
-          <button className="w-full flex items-center gap-3 px-2 py-2 rounded-md hover:bg-accent transition-colors text-left">
+          <button className={`w-full flex items-center gap-3 px-2 py-2 rounded-md hover:bg-accent transition-colors text-left ${inDrawer ? 'min-h-[44px]' : ''}`}>
             <Avatar className="h-8 w-8">
               <AvatarImage src={profile?.avatar_url || ''} alt={profile?.full_name || ''} />
               <AvatarFallback>
