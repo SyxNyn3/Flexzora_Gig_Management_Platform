@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.39.0";
 import { mapRuleAction } from "./offerRules.ts";
 import { validateExtraction } from "./offerSchema.ts";
+import { offerCallWindow } from "./offerWindow.ts";
+import { auditValidatedFields, convertOfferToWorkRecord, insertRuleAudit } from "./workRecords.ts";
 
 /**
  * Shared gig-offer ingestion pipeline — used by both google-connect
@@ -215,22 +217,9 @@ export async function parseOfferWithLLM(subject: string, snippet: string, from: 
   }
 }
 
-/** Parsed call window for an offer — the single source of truth for
- *  "when is this call and how long": valid call_date → {start, end};
- *  end = valid end_date strictly after start, else start+8h with
- *  endEstimated=true. null when there is no usable call_date.
- *  Shared by calendar writes (WO-6) and conflict checks (WO-7). */
-export function offerCallWindow(
-  parsed: Record<string, unknown>,
-): { start: Date; end: Date; endEstimated: boolean } | null {
-  const rawStart = parsed.call_date ? new Date(String(parsed.call_date)) : null;
-  if (!rawStart || Number.isNaN(rawStart.getTime())) return null;
-  const rawEnd = parsed.end_date ? new Date(String(parsed.end_date)) : null;
-  if (rawEnd && !Number.isNaN(rawEnd.getTime()) && rawEnd > rawStart) {
-    return { start: rawStart, end: rawEnd, endEstimated: false };
-  }
-  return { start: rawStart, end: new Date(rawStart.getTime() + 8 * 3600_000), endEstimated: true };
-}
+// offerCallWindow lives in offerWindow.ts (shared with workRecords.ts
+// without a circular import) — re-exported for existing callers.
+export { offerCallWindow } from "./offerWindow.ts";
 
 /** Write (or idempotently update) the calendar_events row for an accepted
  *  offer. One row per offer — keyed on metadata->>offer_id — so re-accept,
@@ -410,10 +399,19 @@ export async function applyOfferRules(
         `${offer.subject ?? "A gig offer"} matched rule "${rule.name}" but has no call date — review it on your Offers board.`,
         offer.id, `offer:nodate:${offer.id}`,
       );
+      // WR-3: every preset firing leaves an audit row — including parks.
+      await insertRuleAudit(admin, {
+        worker_id: profileId, gig_offer_id: offer.id,
+        offer_rule_id: (rule.id as string) ?? null, rule_name: (rule.name as string) ?? null,
+        action: "needs_review", validated_fields: auditValidatedFields(offer),
+      });
       continue;
     }
 
-    // Conflict gate: does the parsed call window overlap a real calendar event?
+    // Conflict gate (WR-3): the window must not overlap the worker's
+    // calendar events OR booked work_records — a preset accept that
+    // double-books an earlier conversion is exactly what the gate exists
+    // to prevent. Adjacency is not a conflict (strict inequalities).
     if (rule.require_no_conflict && win) {
       const { data: overlap } = await admin
         .from("calendar_events").select("id")
@@ -421,7 +419,13 @@ export async function applyOfferRules(
         .lt("start_time", win.end.toISOString())
         .or(`end_time.gt.${win.start.toISOString()},end_time.is.null`)
         .limit(1);
-      if (overlap?.length) {
+      const { data: recOverlap } = await admin
+        .from("work_records").select("id")
+        .eq("worker_id", profileId).eq("status", "booked")
+        .lt("starts_at", win.end.toISOString())
+        .gt("ends_at", win.start.toISOString())
+        .limit(1);
+      if ((overlap?.length ?? 0) > 0 || (recOverlap?.length ?? 0) > 0) {
         const { error: conflictErr } = await admin.from("gig_offers").update({
           status: "conflict", updated_at: new Date().toISOString(),
         }).eq("id", offer.id);
@@ -435,6 +439,11 @@ export async function applyOfferRules(
             offer.id, `offer:conflict:${offer.id}`,
           );
         }
+        await insertRuleAudit(admin, {
+          worker_id: profileId, gig_offer_id: offer.id,
+          offer_rule_id: (rule.id as string) ?? null, rule_name: (rule.name as string) ?? null,
+          action: "conflict_block", validated_fields: auditValidatedFields(offer),
+        });
         continue;
       }
     }
@@ -453,23 +462,38 @@ export async function applyOfferRules(
       continue;
     }
 
-    // Auto-accepted calls land on the calendar (which then pushes to
-    // Google). upsertOfferCalendarEvent stores a concrete end_time and
-    // converges re-accepts onto one row (WO-6).
+    // WR-3: an accepted offer converts to a worker-owned work_records
+    // row — the booking target per the Dec 11 decision (self-mode; NOT
+    // shift_assignments or legacy gigs). The calendar projection
+    // trigger on work_records maintains the calendar_events row and the
+    // existing Google push trigger carries it to Google — this path
+    // writes NO calendar rows directly. Conversion is idempotent on
+    // gig_offer_id; 'converted' = a real work record exists.
     if (status === "accepted" && win) {
-      const cal = await upsertOfferCalendarEvent(admin, profileId, offer, parsed, {
-        description: `Auto-accepted by rule "${rule.name}".\n${parsed.location ?? ""}`,
-        metadata: { auto_rule: rule.name },
+      const conv = await convertOfferToWorkRecord(admin, offer, {
+        decidedBy: "preset",
+        rule: { id: rule.id as string, name: rule.name as string },
       });
-      if (!cal.ok) {
-        // error already logged inside the helper
-      } else {
-        // 'converted' = the accept produced a real calendar event — the
-        // offer is now on the worker's board, not just decided.
+      if (conv.converted) {
         await admin.from("gig_offers").update({
           status: "converted", updated_at: new Date().toISOString(),
         }).eq("id", offer.id);
       }
+      // Audit regardless of conversion outcome — the preset DID fire;
+      // work_record_id is null when conversion failed.
+      await insertRuleAudit(admin, {
+        worker_id: profileId, gig_offer_id: offer.id,
+        offer_rule_id: (rule.id as string) ?? null, rule_name: (rule.name as string) ?? null,
+        action: "accept", validated_fields: auditValidatedFields(offer),
+        work_record_id: conv.recordId ?? null,
+      });
+    } else {
+      await insertRuleAudit(admin, {
+        worker_id: profileId, gig_offer_id: offer.id,
+        offer_rule_id: (rule.id as string) ?? null, rule_name: (rule.name as string) ?? null,
+        action: status === "declined" ? "decline" : "counter",
+        validated_fields: auditValidatedFields(offer),
+      });
     }
     acted++;
   }

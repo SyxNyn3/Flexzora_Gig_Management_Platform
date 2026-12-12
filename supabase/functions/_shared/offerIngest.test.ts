@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { stubDenoEnv } from "../_testkit/load";
+import { fakeAdmin } from "../_testkit/fakeAdmin";
 
 /**
  * WO-2 fixtures: model output is validated before anything acts on it.
@@ -125,39 +126,8 @@ describe("parseOfferWithLLM validation (WO-2)", () => {
   });
 });
 
-/** Minimal thenable PostgREST stand-in: every chain method returns the
- *  builder; awaiting resolves { data: rowsFor(table), error: null }.
- *  Records every write op so tests can assert side effects. */
-function fakeAdmin(
-  datasets: Record<string, unknown[]>,
-  opts: { rpcResults?: Record<string, unknown[]> } = {},
-) {
-  const ops: { table: string; op: string; payload?: unknown }[] = [];
-  const rpcCalls: { name: string; args: unknown }[] = [];
-  const from = (table: string) => {
-    const q: Record<string, unknown> = {};
-    const chain = () => q;
-    for (const m of ["select", "eq", "in", "lt", "or", "limit", "order", "neq"]) {
-      q[m] = chain;
-    }
-    q.insert = (p: unknown) => { ops.push({ table, op: "insert", payload: p }); return q; };
-    q.update = (p: unknown) => { ops.push({ table, op: "update", payload: p }); return q; };
-    q.upsert = (p: unknown) => { ops.push({ table, op: "upsert", payload: p }); return q; };
-    q.delete = () => { ops.push({ table, op: "delete" }); return q; };
-    q.maybeSingle = () => Promise.resolve({ data: (datasets[table] ?? [])[0] ?? null, error: null });
-    q.then = (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) =>
-      Promise.resolve({ data: datasets[table] ?? [], error: null }).then(res, rej);
-    return q;
-  };
-  const admin = {
-    from,
-    rpc: async (name: string, args: unknown) => {
-      rpcCalls.push({ name, args });
-      return { data: opts.rpcResults?.[name] ?? [], error: null };
-    },
-  };
-  return { admin: admin as never, ops, rpcCalls };
-}
+/** Minimal thenable PostgREST stand-in lives in _testkit/fakeAdmin —
+ *  shared with workRecords.test.ts. */
 
 describe("applyOfferRules date safety (WO-2)", () => {
   it("processes a batch with an invalid middle date — zero exceptions escape", async () => {
@@ -177,12 +147,14 @@ describe("applyOfferRules date safety (WO-2)", () => {
     const { applyOfferRules } = await loadIngest();
     const res = await applyOfferRules(admin, "w1", ["o1", "o2", "o3"]);
 
-    // o1/o3 accept; o2's garbage date parks it for review (WO-4) — the
-    // batch still completes with zero exceptions.
+    // o1/o3 accept → work_records conversions (WR-3); o2's garbage date
+    // parks it for review (WO-4) — the batch still completes cleanly.
     expect(res).toEqual({ evaluated: 3, acted: 2 });
-    // Dated offers got calendar events; the garbage-date offer did not.
-    const calInserts = ops.filter((o) => o.table === "calendar_events" && o.op === "insert");
-    expect(calInserts).toHaveLength(2);
+    // Dated offers produced work_records; the projection trigger owns
+    // calendar_events now — the pipeline writes none directly.
+    const wrUpserts = ops.filter((o) => o.table === "work_records" && o.op === "upsert");
+    expect(wrUpserts).toHaveLength(2);
+    expect(ops.filter((o) => o.table === "calendar_events")).toHaveLength(0);
     const statusWrites = ops.filter((o) => o.table === "gig_offers" && o.op === "update");
     expect(statusWrites.length).toBeGreaterThanOrEqual(2);
   });
@@ -382,7 +354,7 @@ describe("offer calendar writes (WO-6)", () => {
     expect((upd!.payload as Record<string, unknown>).end_time).toBeTruthy();
   });
 
-  it("auto-accept path writes end_time through the shared helper", async () => {
+  it("auto-accept path converts to a work record with the +8h window (WR-3)", async () => {
     const rules = [{
       id: "r1", name: "accept-all", action: "accept",
       match_sender: null, match_keywords: [], require_no_conflict: false,
@@ -400,11 +372,15 @@ describe("offer calendar writes (WO-6)", () => {
     });
     const { applyOfferRules } = await loadIngest();
     await applyOfferRules(admin, "w1", ["o1"]);
-    const ins = calOps(ops).find((o) => o.op === "insert");
-    expect(ins).toBeDefined();
-    const p = ins!.payload as Record<string, unknown>;
-    expect(p.end_time).toBe(new Date(new Date(start).getTime() + 8 * 3600_000).toISOString());
-    expect((p.metadata as Record<string, unknown>).end_estimated).toBe(true);
+    // The record carries the call window; the projection trigger turns
+    // it into the calendar event — no direct calendar write here.
+    const up = ops.find((o) => o.table === "work_records" && o.op === "upsert");
+    expect(up).toBeDefined();
+    const p = up!.payload as Record<string, unknown>;
+    expect(p.starts_at).toBe(new Date(start).toISOString());
+    expect(p.ends_at).toBe(new Date(new Date(start).getTime() + 8 * 3600_000).toISOString());
+    expect(p.end_estimated).toBe(true);
+    expect(calOps(ops)).toHaveLength(0);
   });
 });
 
