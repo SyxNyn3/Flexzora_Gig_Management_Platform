@@ -120,7 +120,6 @@ const OFFER = {
 };
 // offerCallWindow: no end_date → start+8h → [18:00, 02:00+1d)
 const WIN_START = "2026-12-20T18:00:00.000Z";
-const WIN_END = "2026-12-21T02:00:00.000Z";
 
 const OVERLAP = {
   id: "ev-overlap", title: "Existing gig", user_id: "w1",
@@ -165,6 +164,14 @@ function installOfferActionFetch(opts: {
       if (method === "GET") return jsonRes(OFFER); // maybeSingle → object
       return jsonRes({}); // PATCH status update
     }
+    if (url.includes("/rest/v1/work_records")) {
+      const method = init?.method ?? "GET";
+      // GET = booked-record conflict scan → none in these fixtures.
+      // POST = conversion upsert (Prefer: return=representation) → one row.
+      if (method === "GET") return jsonRes([]);
+      return jsonRes([{ id: "wr-1" }]);
+    }
+    if (url.includes("/rest/v1/offer_extractions")) return jsonRes({});
     if (url.includes("/rest/v1/calendar_events")) {
       const sel = u.searchParams.get("select") ?? "";
       if (method === "GET" && sel.includes("title")) {
@@ -208,9 +215,10 @@ describe("offer-action conflict check (WO-7)", () => {
     expect(body.ok).toBe(false);
     expect(body.conflict.reason).toBe("overlap");
     expect(body.conflict.events[0]).toMatchObject({ id: "ev-overlap", title: "Existing gig" });
-    // No status write, no calendar write.
+    // No status write, no calendar write, no work record.
     expect(calls.filter((c) => c.url.includes("gig_offers") && c.method !== "GET")).toHaveLength(0);
     expect(calls.filter((c) => c.url.includes("calendar_events") && c.method === "POST")).toHaveLength(0);
+    expect(calls.filter((c) => c.url.includes("work_records") && c.method === "POST")).toHaveLength(0);
   });
 
   it("adjacent event (ends exactly at call start) → accepts normally", async () => {
@@ -218,6 +226,7 @@ describe("offer-action conflict check (WO-7)", () => {
     const { body } = await callOfferAction({ offer_id: "o1", decision: "accepted" });
     expect(body.ok).toBe(true);
     expect(body.status).toBe("converted");
+    expect(body.work_record_id).toBe("wr-1");
   });
 
   it("offer's own event does not self-conflict", async () => {
@@ -226,16 +235,19 @@ describe("offer-action conflict check (WO-7)", () => {
     expect(body.ok).toBe(true);
   });
 
-  it("override_conflict → succeeds and stamps conflict_override", async () => {
+  it("override_conflict → succeeds and stamps conflict_override on the record", async () => {
     const calls = installOfferActionFetch({ events: [OVERLAP] });
     const { body } = await callOfferAction({
       offer_id: "o1", decision: "accepted", override_conflict: true,
     });
     expect(body.ok).toBe(true);
-    // The calendar insert carries conflict_override in metadata.
-    const post = calls.find((c) => c.url.includes("calendar_events") && c.method === "POST");
+    // WR-4: the conversion upsert carries conflict_override; the
+    // projection trigger owns the calendar event, so no direct write.
+    const post = calls.find((c) => c.url.includes("work_records") && c.method === "POST");
     expect(post).toBeDefined();
-    expect((post!.body as { metadata?: Record<string, unknown> })?.metadata?.conflict_override).toBe(true);
+    expect((post!.body as Record<string, unknown>)?.conflict_override).toBe(true);
+    expect((post!.body as Record<string, unknown>)?.decided_by).toBe("worker");
+    expect(calls.filter((c) => c.url.includes("calendar_events") && c.method === "POST")).toHaveLength(0);
   });
 
   it("assignment/availability hard conflict → blocked the same way", async () => {

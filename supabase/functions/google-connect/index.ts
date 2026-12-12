@@ -8,10 +8,10 @@ import {
   ingestOfferCandidate,
   findOfferConflicts,
   offerCallWindow,
-  upsertOfferCalendarEvent,
   pushGoogleEvent,
   validGoogleToken,
 } from "../_shared/offerIngest.ts";
+import { convertOfferToWorkRecord } from "../_shared/workRecords.ts";
 
 /**
  * Native Google OAuth for Flexzora — replaces One Connect for Google apps.
@@ -448,18 +448,19 @@ serve(async (req) => {
 
       const parsed = (offer.parsed ?? {}) as Record<string, unknown>;
 
-      // Accepting logs the call to the worker's calendar immediately —
-      // same table the Google push trigger watches, so it lands on their
-      // Google Calendar too when connected. A successful calendar write
-      // promotes the offer to 'converted' (on the board, not just decided).
-      // upsertOfferCalendarEvent stores a concrete end_time and converges
-      // re-accepts onto one row — identical semantics to auto-accept (WO-6).
-      // WO-7: manual accept gets the same conflict evaluation auto-accept
-      // has — calendar overlaps plus marketplace assignments/availability.
-      // A conflict blocks everything (no status write, no calendar row)
-      // unless the worker explicitly overrides; the override is recorded
-      // on the event metadata and logged for audit.
-      let eventWritten = false;
+      // WR-4: a manual accept converts to a worker-owned work_records
+      // row through the same writer preset accepts use — the projection
+      // trigger owns the calendar event (which then pushes to Google),
+      // so nothing here writes calendar_events directly. Conversion is
+      // idempotent on gig_offer_id: re-accepting a converted offer
+      // returns the existing record.
+      // WO-7: manual accept gets the same conflict evaluation —
+      // calendar overlaps, booked work_records, marketplace
+      // assignments/availability. A conflict blocks everything unless
+      // the worker explicitly overrides; the override lands on the
+      // record's conflict_override flag and is logged for audit.
+      let recordId: string | null = null;
+      let conflictOverride = false;
       if (decision === "accepted") {
         const win = offerCallWindow(parsed);
         const conflicts = win
@@ -472,19 +473,22 @@ serve(async (req) => {
           console.error(
             `offer-action conflict override: offer ${offer_id} over ${conflicts.map((c) => c.id).join(", ")}`,
           );
+          conflictOverride = true;
         }
-        const cal = await upsertOfferCalendarEvent(admin, profileId, offer, parsed, {
-          description: `Auto-logged from offer: ${offer.subject ?? ""}\n${parsed.location ?? ""}`,
-          metadata: {
-            gig_id: offer.gig_id ?? null,
-            ...(conflicts.length ? { conflict_override: true } : {}),
-          },
+        const conv = await convertOfferToWorkRecord(admin, offer, {
+          decidedBy: "worker",
+          conflictOverride,
         });
-        if (!cal.ok) console.error(`offer-action calendar write failed for ${offer_id}`);
-        else eventWritten = true;
+        if (conv.converted) {
+          recordId = conv.recordId ?? null;
+        } else {
+          // Dateless offers can't become records — the decision still
+          // stands ('accepted'), the worker just has nothing booked.
+          console.error(`offer-action conversion failed for ${offer_id}: ${conv.reason}`);
+        }
       }
 
-      const finalStatus = decision === "accepted" && eventWritten ? "converted" : decision;
+      const finalStatus = decision === "accepted" && recordId ? "converted" : decision;
       const patch: Record<string, unknown> = {
         status: finalStatus, updated_at: new Date().toISOString(),
       };
@@ -494,7 +498,7 @@ serve(async (req) => {
         console.error(`offer-action status update failed for ${offer_id}:`, updErr.message);
         return json({ error: "Could not update offer" }, 500);
       }
-      return json({ ok: true, status: finalStatus });
+      return json({ ok: true, status: finalStatus, work_record_id: recordId });
     }
 
     // ── Gmail sync: pull recent inbox messages, filter for offers, parse,

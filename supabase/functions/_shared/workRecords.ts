@@ -123,7 +123,7 @@ export async function convertOfferToWorkRecord(
     return { converted: false, reason: error.message };
   }
 
-  let recordId = ins?.[0]?.id ?? null;
+  const recordId = ins?.[0]?.id ?? null;
   if (!recordId) {
     // Conflict → the record already exists; fetch and report it.
     const { data: existing } = await admin

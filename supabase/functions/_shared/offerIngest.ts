@@ -221,73 +221,7 @@ export async function parseOfferWithLLM(subject: string, snippet: string, from: 
 // without a circular import) — re-exported for existing callers.
 export { offerCallWindow } from "./offerWindow.ts";
 
-/** Write (or idempotently update) the calendar_events row for an accepted
- *  offer. One row per offer — keyed on metadata->>offer_id — so re-accept,
- *  double-fire and retries converge instead of duplicating. Always stores
- *  a concrete end_time (start+8h estimated when the offer had none), so
- *  conflict queries and the board never see end-less rows (WO-6). */
-export async function upsertOfferCalendarEvent(
-  admin: SupabaseClient,
-  profileId: string,
-  offer: { id: string; subject?: string | null; sender?: string | null; gig_id?: string | null },
-  parsed: Record<string, unknown>,
-  opts: { description?: string; metadata?: Record<string, unknown> } = {},
-): Promise<{ ok: boolean; eventId?: string }> {
-  const win = offerCallWindow(parsed);
-  if (!win) return { ok: false };
-
-  const title = `🎪 ${parsed.role ?? "Gig"} — ${parsed.company ?? offer.sender ?? "offer"}`;
-  const description = opts.description ?? "";
-  const baseMeta: Record<string, unknown> = {
-    source: "offer", offer_id: offer.id, ...(opts.metadata ?? {}),
-  };
-
-  const { data: existing } = await admin
-    .from("calendar_events").select("id, metadata")
-    .eq("user_id", profileId).eq("metadata->>offer_id", offer.id)
-    .maybeSingle();
-
-  if (existing) {
-    // Re-accept: refresh the row in place. Merge metadata so flags like
-    // auto_rule/conflict_override survive, and keep end_estimated honest.
-    const merged = {
-      ...((existing.metadata as Record<string, unknown> | null) ?? {}),
-      ...baseMeta,
-    };
-    if (win.endEstimated) merged.end_estimated = true;
-    else delete merged.end_estimated;
-    const { error } = await admin.from("calendar_events").update({
-      title, description,
-      start_time: win.start.toISOString(),
-      end_time: win.end.toISOString(),
-      metadata: merged,
-    }).eq("id", existing.id);
-    if (error) {
-      console.error(`offer calendar update failed for offer ${offer.id}:`, error.message);
-      return { ok: false };
-    }
-    return { ok: true, eventId: existing.id };
-  }
-
-  const { error } = await admin.from("calendar_events").insert({
-    user_id: profileId,
-    title,
-    description,
-    event_type: "gig",
-    start_time: win.start.toISOString(),
-    end_time: win.end.toISOString(),
-    all_day: false,
-    color: "#10B981",
-    metadata: { ...baseMeta, ...(win.endEstimated ? { end_estimated: true } : {}) },
-  });
-  if (error) {
-    console.error(`offer calendar insert failed for offer ${offer.id}:`, error.message);
-    return { ok: false };
-  }
-  return { ok: true };
-}
-
-/** Conflict truth-set for a proposed offer window (WO-7): calendar
+/** Conflict truth-set for a proposed offer window (WO-7/WR-4): calendar
  *  overlaps on the worker's own events (self re-accept excluded via
  *  metadata->>offer_id) plus assignment/availability hard conflicts via
  *  the shared worker_travel_conflicts RPC. Returns display-ready rows —
@@ -314,6 +248,27 @@ export async function findOfferConflicts(
       title: (ev.title as string | null) ?? null,
       start_time: (ev.start_time as string | null) ?? null,
       end_time: (ev.end_time as string | null) ?? null,
+    });
+  }
+
+  // Booked work_records are the third conflict source (WR-3/WR-4): the
+  // projection trigger normally surfaces them as calendar events, but a
+  // record whose event the worker deleted manually would otherwise be
+  // invisible to the check. Self is excluded via gig_offer_id — NULL
+  // gig_offer_id rows are filtered client-side so they still count.
+  const { data: recs } = await admin
+    .from("work_records").select("id, title, company_name, starts_at, ends_at, gig_offer_id")
+    .eq("worker_id", profileId).eq("status", "booked")
+    .lt("starts_at", win.end.toISOString())
+    .gt("ends_at", win.start.toISOString());
+  for (const r of recs ?? []) {
+    const rec = r as Record<string, unknown>;
+    if (rec.gig_offer_id === offerId) continue;
+    conflicts.push({
+      id: String(rec.id),
+      title: `Booked: ${rec.company_name ?? rec.title ?? "work"}`,
+      start_time: (rec.starts_at as string | null) ?? null,
+      end_time: (rec.ends_at as string | null) ?? null,
     });
   }
 
