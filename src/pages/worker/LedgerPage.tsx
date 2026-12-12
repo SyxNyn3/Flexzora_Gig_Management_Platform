@@ -21,6 +21,7 @@ import {
   addLedgerEntry, fetchLedgerEntries, fetchLedgerSummary, fetchOnboardingCompanies,
 } from '@/lib/ledger';
 import { Car, FileText, Loader2, Minus, Plus, Receipt, Wallet } from 'lucide-react';
+import { PageShell, PageHeader, StatGrid } from '@/components/layout/PageShell';
 
 // All ledger money is integer cents in the DB; the shared money() helper
 // formats dollars, so divide once here and never again downstream.
@@ -247,35 +248,35 @@ const LedgerPage: React.FC = () => {
   const yearOptions = [thisYear, thisYear - 1, thisYear - 2];
 
   return (
-    <div className="max-w-5xl mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-bold">Work ledger</h1>
-          <p className="text-sm text-muted-foreground">Everything you're owed across every production — platform and off-platform. Your records, your leverage.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
-            <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {yearOptions.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Button size="sm" variant={showForm ? 'secondary' : 'default'} onClick={() => setShowForm((v) => !v)}>
-            {showForm ? 'Close' : 'Add entry'}
-          </Button>
-        </div>
-      </div>
+    <PageShell className="space-y-6">
+      <PageHeader
+        title="Work ledger"
+        subtitle="Everything you're owed across every production — platform and off-platform. Your records, your leverage."
+        actions={
+          <>
+            <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
+              <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {yearOptions.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Button size="sm" variant={showForm ? 'secondary' : 'default'} onClick={() => setShowForm((v) => !v)}>
+              {showForm ? 'Close' : 'Add entry'}
+            </Button>
+          </>
+        }
+      />
 
       {/* Summary cards — all values are cents from ledger_summary, rendered
           through cents(). "Still owed" is the retention hook: it's the
           number a worker checks when deciding whether to chase a payment. */}
       {summary.loading ? <Skeleton className="h-28 w-full" /> : s && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <StatGrid>
           <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Earned ({year})</p><p className="text-xl font-semibold">{cents(s.earned_cents)}</p><p className="text-xs text-muted-foreground">platform + off-platform</p></CardContent></Card>
           <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Received</p><p className="text-xl font-semibold">{cents(s.received_cents)}</p></CardContent></Card>
           <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Still owed</p><p className={`text-xl font-semibold ${s.outstanding_cents > 0 ? 'text-amber-600 dark:text-amber-400' : ''}`}>{cents(s.outstanding_cents)}</p><p className="text-xs text-muted-foreground">invoices + manual income unpaid</p></CardContent></Card>
           <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Expenses + mileage</p><p className="text-xl font-semibold">{cents(s.expenses_cents + s.mileage_cents + s.per_diem_cents)}</p><p className="text-xs text-muted-foreground">{s.total_miles ? `${Math.round(s.total_miles).toLocaleString()} mi logged` : 'no mileage yet'}</p></CardContent></Card>
-        </div>
+        </StatGrid>
       )}
 
       {showForm && <AddEntryForm onDone={() => { setShowForm(false); setNonce((n) => n + 1); }} />}
@@ -338,7 +339,7 @@ const LedgerPage: React.FC = () => {
           ))}
         </TabsContent>
       </Tabs>
-    </div>
+    </PageShell>
   );
 };
 
