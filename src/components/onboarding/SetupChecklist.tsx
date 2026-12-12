@@ -39,7 +39,7 @@ export default function SetupChecklist() {
             .eq('created_by', profile.id).maybeSingle();
           resolvedCompanyId = legacy?.id ?? null;
         }
-        let events = 0, shifts = 0, escrowed = 0;
+        let events = 0, shifts = 0, escrowed = 0, rostered = 0;
         if (resolvedCompanyId) {
           const { data: evs } = await supabase
             .from('events').select('id').eq('company_id', resolvedCompanyId);
@@ -59,6 +59,12 @@ export default function SetupChecklist() {
             .eq('company_id', resolvedCompanyId)
             .in('status', ['funded', 'partially_released']);
           escrowed = e ?? 0;
+          // UX-8: roster step reads the same table MarketplaceService.getRoster
+          // queries (preferred_rosters) — company members can read their own.
+          const { count: r } = await supabase
+            .from('preferred_rosters').select('id', { count: 'exact', head: true })
+            .eq('company_id', resolvedCompanyId);
+          rostered = r ?? 0;
         }
         if (cancelled) return;
         setSteps([
@@ -66,10 +72,18 @@ export default function SetupChecklist() {
           { label: 'Post your first event', to: '/events', done: events > 0 },
           { label: 'Open your first call for crew', to: '/broadcast', done: shifts > 0 },
           {
+            // No invite UI exists on RosterPage today — people are added from
+            // a shift's Smart match tab, so the copy says that, not "invite".
+            label: 'Build your trusted roster',
+            to: '/roster',
+            done: rostered > 0,
+            hint: 'Add the crew you already trust — they see your calls first. Add people from any shift\'s Smart match tab.',
+          },
+          {
             label: 'Fund your first event escrow',
             to: '/events',
             done: escrowed > 0,
-            hint: 'Payroll releases from escrow — an unfunded call pays nobody.',
+            hint: 'Fund escrow once crew respond — payroll releases from escrow, and an unfunded call pays nobody.',
           },
         ]);
       } else {
