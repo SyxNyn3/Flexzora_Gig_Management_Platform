@@ -17,11 +17,12 @@ import {
  * no OAuth scope required on Flexzora's side.
  *
  * Auth: the per-worker `profiles.gmail_ingest_token` uuid is the
- * credential (header X-Ingest-Token or body.token). It is unguessable
- * and revocable; it only authorizes writing gig_offers rows for that
- * one worker — no reads, no account access.
+ * credential, accepted ONLY via the `X-Ingest-Token` header — never
+ * in the request body, where it could leak into logs and proxies.
+ * It is unguessable and revocable; it only authorizes writing
+ * gig_offers rows for that one worker — no reads, no account access.
  *
- * Body: { token, messages: [{ id, from, subject, snippet, date }] }
+ * Body: { messages: [{ id, from, subject, snippet, date }] }
  * Each message goes through the same OFFER_RE prefilter → LLM parse →
  * dedup upsert → auto-rules pipeline as native gmail-sync.
  */
@@ -58,7 +59,7 @@ serve(async (req) => {
 
   try {
     const body = await req.json().catch(() => ({}));
-    const token = req.headers.get("X-Ingest-Token") || body?.token || "";
+    const token = req.headers.get("X-Ingest-Token") || "";
     const messages = Array.isArray(body?.messages) ? (body.messages as IngestMessage[]) : [];
 
     if (!token || typeof token !== "string") return json({ error: "missing token" }, 401);

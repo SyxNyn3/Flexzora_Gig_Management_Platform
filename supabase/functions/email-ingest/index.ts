@@ -71,19 +71,23 @@ serve(async (req) => {
     const payload = await req.text();
 
     // Verify the Resend webhook signature — without it anyone could
-    // POST fabricated email.received events.
-    if (HOOK_SECRET) {
-      const wh = new Webhook(HOOK_SECRET);
-      const headers = {
-        "webhook-id": req.headers.get("webhook-id") ?? "",
-        "webhook-timestamp": req.headers.get("webhook-timestamp") ?? "",
-        "webhook-signature": req.headers.get("webhook-signature") ?? "",
-      };
-      try {
-        wh.verify(payload, headers);
-      } catch {
-        return json({ error: "invalid signature" }, 401);
-      }
+    // POST fabricated email.received events. Fail CLOSED: an unset
+    // secret means we cannot authenticate the payload at all, so
+    // refuse to process rather than ingest unauthenticated events.
+    if (!HOOK_SECRET) {
+      console.error("email-ingest: RESEND_WEBHOOK_SECRET is not configured — refusing to process");
+      return json({ error: "webhook secret not configured" }, 500);
+    }
+    const wh = new Webhook(HOOK_SECRET);
+    const headers = {
+      "webhook-id": req.headers.get("webhook-id") ?? "",
+      "webhook-timestamp": req.headers.get("webhook-timestamp") ?? "",
+      "webhook-signature": req.headers.get("webhook-signature") ?? "",
+    };
+    try {
+      wh.verify(payload, headers);
+    } catch {
+      return json({ error: "invalid signature" }, 401);
     }
 
     const event = JSON.parse(payload);
