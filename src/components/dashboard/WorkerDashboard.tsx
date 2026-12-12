@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { format, isToday, isTomorrow } from 'date-fns';
+import { PageShell, PageHeader, StatGrid } from '@/components/layout/PageShell';
 
 const WorkerDashboard: React.FC = () => {
   const { profile } = useAuth();
@@ -148,46 +149,78 @@ const WorkerDashboard: React.FC = () => {
     );
   }
   
+  // UI-3: Quick Actions data shared by the desktop rail card and the
+  // below-xl horizontal row under the header (primary actions must never
+  // sit at the bottom of the page on mobile).
+  const quickActions = [
+    { label: 'Find Available Gigs', icon: Briefcase, primary: true, to: '/gigs' },
+    { label: 'My Applications', icon: Clock, primary: false, to: '/applications' },
+    { label: 'Money overview', icon: DollarSign, primary: false, to: '/finances' },
+    { label: 'Profile & settings', icon: Users, primary: false, to: '/profile' },
+  ];
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
       <div className="bg-card border-b border-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-foreground">
+        <PageShell width="wide" className="py-6">
+          <PageHeader
+            title={
+              <>
                 {greeting}, {profile?.full_name?.split(' ')[0]}! 👋
-              </h1>
-              <p className="text-muted-foreground mt-1">
-                Here's what's happening with your gigs today
-              </p>
-            </div>
-            <div className="flex items-center space-x-3">
-              <Button variant="outline" size="sm" onClick={() => navigate('/feed')}>
-                <Bell className="h-4 w-4 mr-2" />
-                {unreadNotifications > 0 ? unreadNotifications : ''}
-              </Button>
-              <Avatar className="h-10 w-10">
-                <AvatarImage src={profile?.avatar_url} />
-                <AvatarFallback>
-                  {profile?.full_name?.split(' ').map(n => n[0]).join('')}
-                </AvatarFallback>
-              </Avatar>
-            </div>
-          </div>
-        </div>
+              </>
+            }
+            subtitle="Here's what's happening with your gigs today"
+            actions={
+              <>
+                <Button variant="outline" size="sm" onClick={() => navigate('/feed')}>
+                  <Bell className="h-4 w-4 mr-2" />
+                  {unreadNotifications > 0 ? unreadNotifications : ''}
+                </Button>
+                <Avatar className="h-10 w-10">
+                  <AvatarImage src={profile?.avatar_url} />
+                  <AvatarFallback>
+                    {profile?.full_name?.split(' ').map(n => n[0]).join('')}
+                  </AvatarFallback>
+                </Avatar>
+              </>
+            }
+          />
+        </PageShell>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageShell width="wide">
+        {/* UI-3: below xl the rail's primary actions surface as a
+            horizontal row directly under the header — never bottom-of-page. */}
+        <div className="xl:hidden mb-8">
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {quickActions.map((a) => (
+              <Button
+                key={a.to}
+                variant={a.primary ? 'default' : 'outline'}
+                size="sm"
+                className="shrink-0 min-h-[44px]"
+                onClick={() => navigate(a.to)}
+              >
+                <a.icon className="h-4 w-4 mr-2" />
+                {a.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+
         {/* First-run setup checklist — hides itself once done */}
         <div className="mb-8">
           <SetupChecklist />
         </div>
         {/* UX-4: forwarding setup until the first offer lands */}
         {hasOffers === false && <div className="mb-8"><ForwardingCard /></div>}
+
         {/* Quick Stats — one Ledger-sourced money number (UX-6) plus
-            non-money stats. Neutral cards, colored text labels. */}
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+            non-money stats. Neutral cards, colored text labels.
+            UI-3 StatGrid: 3 stats → grid-cols-2 sm:grid-cols-3 (no
+            desktop orphan). */}
+        <StatGrid className="mb-8">
           <Card
             className="cursor-pointer hover:border-primary/40 transition-colors"
             onClick={() => navigate('/ledger')}
@@ -241,11 +274,11 @@ const WorkerDashboard: React.FC = () => {
               </div>
             </CardContent>
           </Card>
-        </div>
+        </StatGrid>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
           {/* Today's Schedule */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="xl:col-span-2 space-y-6">
             <Card>
               <CardHeader className="pb-4">
                 <div className="flex items-center justify-between">
@@ -396,22 +429,17 @@ const WorkerDashboard: React.FC = () => {
                 <CardTitle>Quick Actions</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <Button className="w-full justify-start" onClick={() => navigate('/gigs')}>
-                  <Briefcase className="h-4 w-4 mr-2" />
-                  Find Available Gigs
-                </Button>
-                <Button variant="outline" className="w-full justify-start" onClick={() => navigate('/applications')}>
-                  <Clock className="h-4 w-4 mr-2" />
-                  My Applications
-                </Button>
-                <Button variant="outline" className="w-full justify-start" onClick={() => navigate('/finances')}>
-                  <DollarSign className="h-4 w-4 mr-2" />
-                  Money overview
-                </Button>
-                <Button variant="outline" className="w-full justify-start" onClick={() => navigate('/profile')}>
-                  <Users className="h-4 w-4 mr-2" />
-                  Profile &amp; settings
-                </Button>
+                {quickActions.map((a) => (
+                  <Button
+                    key={a.to}
+                    variant={a.primary ? 'default' : 'outline'}
+                    className="w-full justify-start min-h-[44px]"
+                    onClick={() => navigate(a.to)}
+                  >
+                    <a.icon className="h-4 w-4 mr-2" />
+                    {a.label}
+                  </Button>
+                ))}
               </CardContent>
             </Card>
 
@@ -513,7 +541,7 @@ const WorkerDashboard: React.FC = () => {
             </Card>
           </div>
         </div>
-      </div>
+      </PageShell>
     </div>
   );
 };
