@@ -48,82 +48,82 @@ p {
 
 @layer base {
   :root {
-    /* Base neutrals - Soft warm grays for calming foundation */
-    --background: 210 20% 98%;
-    --foreground: 215 25% 27%;
-    --card: 0 0% 100%;
-    --card-foreground: 215 25% 27%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 215 25% 27%;
+    /* Base neutrals - Warm off-white (UI-5b approved amber brand) */
+    --background: 40 20% 97%;
+    --foreground: 222 24% 12%;
+    --card: 40 15% 99%;
+    --card-foreground: 222 24% 12%;
+    --popover: 40 15% 99%;
+    --popover-foreground: 222 24% 12%;
 
-    /* Primary - Soft ocean blue, calming and trustworthy */
-    --primary: 205 65% 55%;
-    --primary-light: 205 65% 70%;
-    --primary-lighter: 205 65% 85%;
-    --primary-dark: 205 65% 40%;
+    /* Primary - Safety amber deepened for AA contrast on white */
+    --primary: 32 95% 38%;
+    --primary-light: 32 90% 50%;
+    --primary-lighter: 38 90% 93%;
+    --primary-dark: 32 95% 30%;
     --primary-foreground: 0 0% 100%;
 
-    /* Secondary - Sage green, natural and peaceful */
-    --secondary: 150 30% 60%;
-    --secondary-light: 150 30% 75%;
-    --secondary-lighter: 150 30% 90%;
-    --secondary-dark: 150 30% 45%;
-    --secondary-foreground: 215 25% 27%;
+    /* Secondary - Steel blue */
+    --secondary: 205 65% 45%;
+    --secondary-light: 205 65% 62%;
+    --secondary-lighter: 205 50% 92%;
+    --secondary-dark: 205 70% 34%;
+    --secondary-foreground: 0 0% 100%;
 
-    /* Accent - Warm coral for strategic emphasis */
-    --accent: 25 75% 65%;
-    --accent-light: 25 75% 80%;
-    --accent-lighter: 25 75% 92%;
-    --accent-dark: 25 75% 50%;
-    --accent-foreground: 215 25% 27%;
+    /* Accent - Amber family, same hi-vis language */
+    --accent: 38 85% 90%;
+    --accent-light: 38 80% 80%;
+    --accent-lighter: 38 90% 96%;
+    --accent-dark: 32 80% 45%;
+    --accent-foreground: 222 24% 12%;
 
     /* Success - Fresh green */
-    --success: 142 76% 45%;
-    --success-light: 142 76% 60%;
-    --success-lighter: 142 76% 90%;
+    --success: 142 72% 38%;
+    --success-light: 142 72% 52%;
+    --success-lighter: 142 60% 92%;
     --success-foreground: 0 0% 100%;
 
     /* Warning - Gentle amber */
-    --warning: 38 92% 60%;
-    --warning-light: 38 92% 75%;
-    --warning-lighter: 38 92% 92%;
-    --warning-foreground: 215 25% 27%;
+    --warning: 38 92% 42%;
+    --warning-light: 38 92% 60%;
+    --warning-lighter: 38 92% 93%;
+    --warning-foreground: 222 24% 12%;
 
     /* Destructive - Soft red */
-    --destructive: 0 70% 62%;
-    --destructive-light: 0 70% 77%;
-    --destructive-lighter: 0 70% 92%;
+    --destructive: 0 72% 45%;
+    --destructive-light: 0 72% 62%;
+    --destructive-lighter: 0 70% 93%;
     --destructive-foreground: 0 0% 100%;
 
     /* Muted elements */
-    --muted: 210 20% 95%;
-    --muted-foreground: 215 15% 50%;
+    --muted: 40 15% 93%;
+    --muted-foreground: 222 12% 42%;
 
     /* Borders and inputs */
-    --border: 210 20% 88%;
-    --input: 210 20% 88%;
-    --ring: 205 65% 55%;
+    --border: 40 12% 86%;
+    --input: 40 12% 86%;
+    --ring: 32 95% 38%;
 
-    /* Chart colors - harmonious with main palette */
-    --chart-1: 205 65% 55%;
-    --chart-2: 150 30% 60%;
-    --chart-3: 25 75% 65%;
-    --chart-4: 142 76% 45%;
-    --chart-5: 38 92% 60%;
+    /* Chart colors - harmonious with amber brand */
+    --chart-1: 32 95% 38%;
+    --chart-2: 205 65% 45%;
+    --chart-3: 142 72% 38%;
+    --chart-4: 280 55% 55%;
+    --chart-5: 0 72% 45%;
 
     /* Border radius for smooth, modern feel */
     --radius: 0.75rem;
 
     /* Liquid glass surface tokens — light mode reads as frosted acrylic */
-    --glass-bg: 0 0% 100%;
+    --glass-bg: 40 15% 99%;
     --glass-opacity: 0.72;
     --glass-blur: 24px;
-    --glass-border: 210 20% 100%;
+    --glass-border: 40 20% 100%;
     --glass-border-opacity: 0.65;
     --glass-highlight: 0 0% 100%;
     --glass-highlight-opacity: 0.9;
     --glass-sheen-opacity: 0.5;
-    --glass-shadow: 0 8px 32px hsl(215 25% 27% / 0.10), 0 2px 8px hsl(215 25% 27% / 0.06);
+    --glass-shadow: 0 8px 32px hsl(222 24% 12% / 0.10), 0 2px 8px hsl(222 24% 12% / 0.06);
   }
 
   .dark {
