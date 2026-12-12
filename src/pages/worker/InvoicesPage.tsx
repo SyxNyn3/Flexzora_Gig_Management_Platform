@@ -13,6 +13,7 @@ import {
   myInvoices, createInvoice, setInvoiceStatus, deleteInvoice,
   downloadInvoicePdf, WorkerInvoice, InvoiceLineItem,
 } from '@/lib/workerInvoices';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 
 const money = (cents: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
@@ -107,18 +108,17 @@ const InvoicesPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-3xl font-bold">Invoices</h1>
-          <p className="text-muted-foreground mt-1">
-            Bills you send clients for work outside platform payroll — gigs that pay you directly.
-          </p>
-        </div>
-        <Button onClick={() => setCreateOpen(true)}>
-          <Plus className="w-4 h-4 mr-2" />New invoice
-        </Button>
-      </div>
+    <PageShell>
+      <PageHeader
+        className="mb-6"
+        title="Invoices"
+        subtitle="Bills you send clients for work outside platform payroll — gigs that pay you directly."
+        actions={
+          <Button onClick={() => setCreateOpen(true)}>
+            <Plus className="w-4 h-4 mr-2" />New invoice
+          </Button>
+        }
+      />
 
       {loading ? (
         <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)}</div>
@@ -246,7 +246,7 @@ const InvoicesPage: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageShell>
   );
 };
 
