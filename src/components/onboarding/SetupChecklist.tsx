@@ -169,7 +169,7 @@ export default function SetupChecklist() {
             to={s.to}
             className={`flex items-center gap-2 text-sm ${s.done ? 'text-muted-foreground line-through' : 'text-foreground hover:text-primary'}`}
           >
-            <span className={`inline-block h-4 w-4 rounded-full border text-center text-xs leading-4 ${s.done ? 'border-emerald-500 text-emerald-500' : 'border-muted-foreground'}`}>
+            <span className={`inline-block h-4 w-4 rounded-full border text-center text-xs leading-4 ${s.done ? 'border-success text-success' : 'border-muted-foreground'}`}>
               {s.done ? '✓' : ''}
             </span>
             <span>

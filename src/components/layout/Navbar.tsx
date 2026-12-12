@@ -523,16 +523,16 @@ const Navbar: React.FC = () => {
               <Menu className="w-5 h-5" />
             </Button>
             <Link to="/dashboard" className="flex items-center space-x-2">
-              <div className="w-7 h-7 bg-gradient-to-br from-zinc-500 to-zinc-900 rounded-lg flex items-center justify-center">
+              <div className="w-7 h-7 bg-gradient-to-br from-muted-foreground/60 to-foreground/80 rounded-lg flex items-center justify-center">
                 <span className="text-white font-bold text-sm">F</span>
               </div>
-              <span className="text-lg font-bold text-foreground">Flex<span className="text-amber-400">zora</span></span>
+              <span className="text-lg font-bold text-foreground">Flex<span className="text-primary">zora</span></span>
             </Link>
           </div>
           {user && (
             <div className="flex items-center gap-2">
               {isCompanySide && (
-                <Button size="sm" onClick={() => navigate('/gigs/create')} className="bg-gradient-to-r from-blue-600 to-amber-400">
+                <Button size="sm" onClick={() => navigate('/gigs/create')} className="bg-gradient-to-r from-primary-dark to-primary">
                   <Plus className="w-4 h-4" />
                 </Button>
               )}
@@ -573,10 +573,10 @@ const Navbar: React.FC = () => {
           >
             <div className="flex items-center justify-between h-14 px-4 border-b border-border/60">
               <Link to="/dashboard" className="flex items-center space-x-2" onClick={closeDrawer}>
-                <div className="w-7 h-7 bg-gradient-to-br from-zinc-500 to-zinc-900 rounded-lg flex items-center justify-center">
+                <div className="w-7 h-7 bg-gradient-to-br from-muted-foreground/60 to-foreground/80 rounded-lg flex items-center justify-center">
                   <span className="text-white font-bold text-sm">F</span>
                 </div>
-                <span className="text-lg font-bold">Flex<span className="text-amber-400">zora</span></span>
+                <span className="text-lg font-bold">Flex<span className="text-primary">zora</span></span>
               </Link>
               <Button variant="ghost" size="sm" className="px-2 min-h-[44px] min-w-[44px]" onClick={closeDrawer} aria-label="Close menu">
                 <X className="w-5 h-5" />
@@ -588,7 +588,7 @@ const Navbar: React.FC = () => {
                 <Button variant="outline" className="w-full min-h-[44px]" onClick={() => { closeDrawer(); navigate('/auth'); }}>
                   Sign In
                 </Button>
-                <Button className="w-full min-h-[44px] bg-gradient-to-r from-blue-600 to-amber-400" onClick={() => { closeDrawer(); navigate('/auth?mode=signup'); }}>
+                <Button className="w-full min-h-[44px] bg-gradient-to-r from-primary-dark to-primary" onClick={() => { closeDrawer(); navigate('/auth?mode=signup'); }}>
                   Sign Up
                 </Button>
               </div>
@@ -601,22 +601,22 @@ const Navbar: React.FC = () => {
       <aside className={`glass hidden md:flex flex-col shrink-0 sticky top-0 h-screen transition-[width] duration-200 motion-reduce:transition-none ${rail ? 'w-16' : 'w-60'}`}>
         <div className={`flex items-center border-b border-border/60 h-16 ${rail ? 'justify-center px-2' : 'justify-between px-4'}`}>
           {rail ? (
-            <Link to="/dashboard" aria-label="Flexzora dashboard" className="w-8 h-8 bg-gradient-to-br from-zinc-500 to-zinc-900 rounded-lg flex items-center justify-center shrink-0">
+            <Link to="/dashboard" aria-label="Flexzora dashboard" className="w-8 h-8 bg-gradient-to-br from-muted-foreground/60 to-foreground/80 rounded-lg flex items-center justify-center shrink-0">
               <span className="text-white font-bold text-lg">F</span>
             </Link>
           ) : (
             <>
               <Link to="/dashboard" className="flex items-center space-x-3">
-                <div className="w-8 h-8 bg-gradient-to-br from-zinc-500 to-zinc-900 rounded-lg flex items-center justify-center">
+                <div className="w-8 h-8 bg-gradient-to-br from-muted-foreground/60 to-foreground/80 rounded-lg flex items-center justify-center">
                   <span className="text-white font-bold text-lg">F</span>
                 </div>
-                <span className="text-xl font-bold text-foreground">Flex<span className="text-amber-400">zora</span></span>
+                <span className="text-xl font-bold text-foreground">Flex<span className="text-primary">zora</span></span>
               </Link>
               {isCompanySide && user && (
                 <Button
                   size="sm"
                   onClick={() => navigate('/gigs/create')}
-                  className="bg-gradient-to-r from-blue-600 to-amber-400"
+                  className="bg-gradient-to-r from-primary-dark to-primary"
                 >
                   <Plus className="w-4 h-4 mr-1" />
                   Gig
@@ -657,7 +657,7 @@ const Navbar: React.FC = () => {
             <Button variant="outline" className="w-full" onClick={() => navigate('/auth')}>
               Sign In
             </Button>
-            <Button className="w-full bg-gradient-to-r from-blue-600 to-amber-400" onClick={() => navigate('/auth?mode=signup')}>
+            <Button className="w-full bg-gradient-to-r from-primary-dark to-primary" onClick={() => navigate('/auth?mode=signup')}>
               Sign Up
             </Button>
           </div>

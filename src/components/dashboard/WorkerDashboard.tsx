@@ -133,10 +133,10 @@ const WorkerDashboard: React.FC = () => {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'confirmed': return 'bg-emerald-500/10 text-green-800';
-      case 'pending': return 'bg-amber-500/10 text-yellow-800';
+      case 'confirmed': return 'bg-success/10 text-success';
+      case 'pending': return 'bg-warning/10 text-warning';
       case 'accepted': return 'bg-primary/10 text-primary';
-      case 'rejected': return 'bg-destructive/10 text-red-800';
+      case 'rejected': return 'bg-destructive/10 text-destructive';
       default: return 'bg-muted text-foreground';
     }
   };
@@ -228,13 +228,13 @@ const WorkerDashboard: React.FC = () => {
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-emerald-600 dark:text-emerald-400">Still owed</p>
+                  <p className="text-sm text-success">Still owed</p>
                   {ledgerSummary.loading ? (
                     <div className="h-8 w-28 bg-muted animate-pulse rounded mt-1" />
                   ) : ledgerSummary.error || outstandingCents == null ? (
                     <p className="text-2xl font-bold text-foreground">—</p>
                   ) : (
-                    <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                    <p className="text-2xl font-bold text-success">
                       {money(outstandingCents / 100)}
                     </p>
                   )}
@@ -242,7 +242,7 @@ const WorkerDashboard: React.FC = () => {
                     Across platform + off-platform work — from your ledger
                   </p>
                 </div>
-                <Wallet className="h-8 w-8 text-emerald-600/60 dark:text-emerald-400/60" />
+                <Wallet className="h-8 w-8 text-success/60" />
               </div>
             </CardContent>
           </Card>
@@ -251,10 +251,10 @@ const WorkerDashboard: React.FC = () => {
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-violet-600 dark:text-violet-400">Paid payments</p>
-                  <p className="text-2xl font-bold text-violet-600 dark:text-violet-400">{stats.completedGigs}</p>
+                  <p className="text-sm text-secondary">Paid payments</p>
+                  <p className="text-2xl font-bold text-secondary">{stats.completedGigs}</p>
                 </div>
-                <Briefcase className="h-8 w-8 text-violet-600/60 dark:text-violet-400/60" />
+                <Briefcase className="h-8 w-8 text-secondary/60" />
               </div>
             </CardContent>
           </Card>
@@ -263,14 +263,14 @@ const WorkerDashboard: React.FC = () => {
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-amber-600 dark:text-amber-400">Rating</p>
+                  <p className="text-sm text-warning">Rating</p>
                   <div className="flex items-center">
-                    <p className="text-2xl font-bold text-amber-600 dark:text-amber-400">{stats.rating}</p>
-                    <Star className="h-5 w-5 text-amber-500 ml-1" />
+                    <p className="text-2xl font-bold text-warning">{stats.rating}</p>
+                    <Star className="h-5 w-5 text-warning ml-1" />
                     <ReviewStars rating={stats.rating} size="sm" className="ml-1" />
                   </div>
                 </div>
-                <Users className="h-8 w-8 text-amber-600/60 dark:text-amber-400/60" />
+                <Users className="h-8 w-8 text-warning/60" />
               </div>
             </CardContent>
           </Card>
@@ -344,14 +344,14 @@ const WorkerDashboard: React.FC = () => {
               <Card>
                 <CardHeader className="pb-4">
                   <CardTitle className="flex items-center">
-                    <Clock className="h-5 w-5 mr-2 text-emerald-500" />
+                    <Clock className="h-5 w-5 mr-2 text-success" />
                     Tomorrow's Preview
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
                     {tomorrowsGigs.map((gig) => (
-                      <div key={gig.id} className="flex items-center p-3 bg-emerald-500/10 rounded-lg border border-emerald-500/30">
+                      <div key={gig.id} className="flex items-center p-3 bg-success/10 rounded-lg border border-success/30">
                         <div className="text-2xl mr-3">{gig.avatar}</div>
                         <div className="flex-1">
                           <h4 className="font-medium text-foreground">{gig.title}</h4>
@@ -372,7 +372,7 @@ const WorkerDashboard: React.FC = () => {
               <CardHeader className="pb-4">
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center">
-                    <Briefcase className="h-5 w-5 mr-2 text-purple-600" />
+                    <Briefcase className="h-5 w-5 mr-2 text-secondary" />
                     New Opportunities
                   </CardTitle>
                   <Button variant="outline" size="sm" onClick={() => navigate('/gigs')}>
@@ -495,7 +495,7 @@ const WorkerDashboard: React.FC = () => {
                 {connectedCompanies.length > 0 ? (
                   <div className="space-y-3">
                     {connectedCompanies.map(name => (
-                      <div key={name} className="flex items-center justify-between p-3 bg-emerald-500/10 rounded-lg border border-emerald-500/30">
+                      <div key={name} className="flex items-center justify-between p-3 bg-success/10 rounded-lg border border-success/30">
                         <div className="flex items-center">
                           <Building2 className="h-5 w-5 mr-3 text-muted-foreground" />
                           <div>
@@ -503,7 +503,7 @@ const WorkerDashboard: React.FC = () => {
                             <p className="text-xs text-muted-foreground">{upcomingGigs.filter(g => g.company === name).length} upcoming</p>
                           </div>
                         </div>
-                        <CheckCircle className="h-4 w-4 text-emerald-500" />
+                        <CheckCircle className="h-4 w-4 text-success" />
                       </div>
                     ))}
                   </div>
@@ -529,7 +529,7 @@ const WorkerDashboard: React.FC = () => {
                   <span className="text-sm text-muted-foreground">Avg. Rating</span>
                   <div className="flex items-center">
                     <span className="font-semibold mr-1">{stats.rating}</span>
-                    <Star className="h-4 w-4 text-yellow-500 fill-current" />
+                    <Star className="h-4 w-4 text-warning fill-current" />
                     <ReviewStars rating={stats.rating} size="sm" className="ml-1" />
                   </div>
                 </div>
