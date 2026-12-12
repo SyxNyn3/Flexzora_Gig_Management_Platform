@@ -233,12 +233,17 @@ export async function applyOfferRules(
   let acted = 0;
 
   for (const offer of offers ?? []) {
-    const haystack = `${offer.sender ?? ""} ${offer.subject ?? ""} ${offer.body_excerpt ?? ""}`.toLowerCase();
+    // WO-3 sender-scoped matching: match_sender tests ONLY the stored
+    // From value — a company name typed in the email body must never
+    // satisfy that company's sender rule (impersonation path). Keywords
+    // test subject+body only, never the sender. Both set → both required.
+    const sender = String(offer.sender ?? "").toLowerCase();
+    const bodyText = `${offer.subject ?? ""} ${offer.body_excerpt ?? ""}`.toLowerCase();
     const rule = (rules as Record<string, unknown>[]).find((r) => {
       const senderMatch = !r.match_sender ||
-        haystack.includes(String(r.match_sender).toLowerCase());
+        sender.includes(String(r.match_sender).toLowerCase());
       const kw = (r.match_keywords as string[] | null) ?? [];
-      const kwMatch = kw.length === 0 || kw.some((k) => haystack.includes(k.toLowerCase()));
+      const kwMatch = kw.length === 0 || kw.some((k) => bodyText.includes(k.toLowerCase()));
       return senderMatch && kwMatch;
     });
     if (!rule) continue;

@@ -174,3 +174,81 @@ describe("applyOfferRules date safety (WO-2)", () => {
     expect(statusWrites.length).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe("sender-scoped rule matching (WO-3)", () => {
+  const declineRule = (over: Record<string, unknown> = {}) => [{
+    id: "r1", name: "test-rule", action: "decline",
+    match_sender: null, match_keywords: [], require_no_conflict: false,
+    counter_rate: null, enabled: true, ...over,
+  }];
+  const mkOffer = (id: string, sender: string, subject: string, body: string) => ({
+    id, worker_id: "w1", sender, subject, body_excerpt: body,
+    status: "new", parsed: { is_offer: true },
+  });
+  const declined = (ops: { table: string; op: string; payload?: unknown }[]) =>
+    ops.filter((o) => o.table === "gig_offers" && o.op === "update" &&
+      (o.payload as Record<string, unknown>)?.status === "declined");
+
+  it("body text naming a company does NOT satisfy that company's sender rule", async () => {
+    // Impersonation fixture: a random sender's email mentions "Rhino
+    // Staging" in the body — the old haystack match would have fired.
+    const { admin, ops } = fakeAdmin({
+      offer_rules: declineRule({ match_sender: "rhino" }),
+      gig_offers: [mkOffer("o1", "random@gmail.com", "hey", "Rhino Staging sent me this — thoughts?")],
+    });
+    const { applyOfferRules } = await loadIngest();
+    await applyOfferRules(admin, "w1", ["o1"]);
+    expect(declined(ops)).toHaveLength(0);
+  });
+
+  it("the same body from the real sender domain DOES match", async () => {
+    const { admin, ops } = fakeAdmin({
+      offer_rules: declineRule({ match_sender: "rhino" }),
+      gig_offers: [mkOffer("o1", "bookings@rhinostaging.com", "gig", "call time 6am")],
+    });
+    const { applyOfferRules } = await loadIngest();
+    await applyOfferRules(admin, "w1", ["o1"]);
+    expect(declined(ops)).toHaveLength(1);
+  });
+
+  it("keyword-only rule matches on subject/body", async () => {
+    const { admin, ops } = fakeAdmin({
+      offer_rules: declineRule({ match_keywords: ["call time"] }),
+      gig_offers: [mkOffer("o1", "anyone@x.com", "heads up", "the call time moved to 7")],
+    });
+    const { applyOfferRules } = await loadIngest();
+    await applyOfferRules(admin, "w1", ["o1"]);
+    expect(declined(ops)).toHaveLength(1);
+  });
+
+  it("a keyword appearing only in the sender does NOT match", async () => {
+    const { admin, ops } = fakeAdmin({
+      offer_rules: declineRule({ match_keywords: ["newsletter"] }),
+      gig_offers: [mkOffer("o1", "newsletter@shop.com", "hi", "just saying hello")],
+    });
+    const { applyOfferRules } = await loadIngest();
+    await applyOfferRules(admin, "w1", ["o1"]);
+    expect(declined(ops)).toHaveLength(0);
+  });
+
+  it("sender + keywords both set → both must pass", async () => {
+    const base = {
+      offer_rules: declineRule({ match_sender: "rhino", match_keywords: ["load-in"] }),
+    };
+    // Right sender, wrong keywords → no match.
+    const a = fakeAdmin({
+      ...base,
+      gig_offers: [mkOffer("o1", "bookings@rhinostaging.com", "gig", "see you there")],
+    });
+    const { applyOfferRules } = await loadIngest();
+    await applyOfferRules(a.admin, "w1", ["o1"]);
+    expect(declined(a.ops)).toHaveLength(0);
+    // Right sender AND keyword → match.
+    const b = fakeAdmin({
+      ...base,
+      gig_offers: [mkOffer("o2", "bookings@rhinostaging.com", "gig", "load-in at 6")],
+    });
+    await applyOfferRules(b.admin, "w1", ["o2"]);
+    expect(declined(b.ops)).toHaveLength(1);
+  });
+});

@@ -134,11 +134,19 @@ const OffersPage: React.FC = () => {
 
   const addRule = async () => {
     if (!profile?.id || !ruleName.trim()) return;
+    // A rule must match something — empty sender AND empty keywords would
+    // match every offer (catch-all auto-accept). The DB CHECK enforces
+    // this too; the UI just fails faster with a readable message.
+    const keywords = ruleKeywords.split(',').map((k) => k.trim()).filter(Boolean);
+    if (!ruleSender.trim() && keywords.length === 0) {
+      toast.error("Add a sender or at least one keyword — a rule can't match everything");
+      return;
+    }
     const { error } = await supabase.from('offer_rules').insert({
       worker_id: profile.id,
       name: ruleName.trim(),
       match_sender: ruleSender.trim() || null,
-      match_keywords: ruleKeywords.split(',').map((k) => k.trim()).filter(Boolean),
+      match_keywords: keywords,
       action: ruleAction,
       counter_rate: ruleAction === 'counter' && ruleRate ? parseFloat(ruleRate) : null,
       require_no_conflict: ruleNoConflict,
