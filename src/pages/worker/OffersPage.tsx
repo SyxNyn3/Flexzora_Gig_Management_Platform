@@ -98,6 +98,14 @@ const OffersPage: React.FC = () => {
   const [ruleAction, setRuleAction] = useState<'accept' | 'decline' | 'counter'>('accept');
   const [ruleRate, setRuleRate] = useState('');
   const [ruleNoConflict, setRuleNoConflict] = useState(true);
+  // Pending accept that hit a schedule conflict — the dialog lets the
+  // worker override explicitly (WO-7) or cancel with nothing written.
+  const [conflictPrompt, setConflictPrompt] = useState<{
+    offer: GigOffer;
+    decision: 'accepted' | 'declined' | 'countered';
+    counterRate?: number;
+    events: { id: string; title: string | null; start_time: string | null; end_time: string | null }[];
+  } | null>(null);
 
   const load = useCallback(async () => {
     if (!profile?.id) return;
@@ -121,13 +129,24 @@ const OffersPage: React.FC = () => {
   // email forwarding (card below). The gmail-sync action remains in
   // google-connect for when verification lands.
 
-  const decide = async (offer: GigOffer, decision: 'accepted' | 'declined' | 'countered', counterRate?: number) => {
+  const decide = async (offer: GigOffer, decision: 'accepted' | 'declined' | 'countered', counterRate?: number, overrideConflict = false) => {
     setActing(offer.id);
-    const { error } = await supabase.functions.invoke('google-connect', {
-      body: { action: 'offer-action', offer_id: offer.id, decision, counter_rate: counterRate },
+    const { data, error } = await supabase.functions.invoke('google-connect', {
+      body: {
+        action: 'offer-action', offer_id: offer.id, decision, counter_rate: counterRate,
+        ...(overrideConflict ? { override_conflict: true } : {}),
+      },
     });
     setActing(null);
     if (error) { toast.error('Could not update offer'); return; }
+    // A blocked accept comes back 200 with { ok:false, conflict } — surface
+    // it as a confirm dialog instead of a toast so the worker sees what
+    // they're overriding.
+    const conflict = (data as { conflict?: { events?: { id: string; title: string | null; start_time: string | null; end_time: string | null }[] } } | null)?.conflict;
+    if (conflict?.events?.length) {
+      setConflictPrompt({ offer, decision, counterRate, events: conflict.events });
+      return;
+    }
     toast.success(decision === 'accepted' ? 'Accepted — added to your calendar' : `Offer ${decision}`);
     load();
   };
@@ -436,6 +455,40 @@ const OffersPage: React.FC = () => {
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowRuleDialog(false)}>Cancel</Button>
             <Button onClick={addRule} disabled={!ruleName.trim()}>Save rule</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* WO-7: accept blocked by a schedule conflict — the worker sees
+          exactly what overlaps and can override explicitly or cancel. */}
+      <Dialog open={!!conflictPrompt} onOpenChange={(open) => { if (!open) setConflictPrompt(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Schedule conflict</DialogTitle>
+            <DialogDescription>
+              This call overlaps {conflictPrompt?.events.length === 1 ? 'an existing event' : 'existing events'} — accepting anyway will double-book you.
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="text-sm space-y-1.5">
+            {conflictPrompt?.events.map((ev) => (
+              <li key={ev.id}>
+                <span className="font-medium">{ev.title ?? 'Untitled event'}</span>
+                {ev.start_time && (
+                  <span className="text-muted-foreground">
+                    {' — '}{format(new Date(ev.start_time), 'MMM d, h:mm a')}
+                    {ev.end_time ? ` – ${format(new Date(ev.end_time), 'h:mm a')}` : ''}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConflictPrompt(null)}>Cancel</Button>
+            <Button onClick={() => {
+              const p = conflictPrompt;
+              setConflictPrompt(null);
+              if (p) void decide(p.offer, p.decision, p.counterRate, true);
+            }}>Accept anyway</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -128,8 +128,12 @@ describe("parseOfferWithLLM validation (WO-2)", () => {
 /** Minimal thenable PostgREST stand-in: every chain method returns the
  *  builder; awaiting resolves { data: rowsFor(table), error: null }.
  *  Records every write op so tests can assert side effects. */
-function fakeAdmin(datasets: Record<string, unknown[]>) {
+function fakeAdmin(
+  datasets: Record<string, unknown[]>,
+  opts: { rpcResults?: Record<string, unknown[]> } = {},
+) {
   const ops: { table: string; op: string; payload?: unknown }[] = [];
+  const rpcCalls: { name: string; args: unknown }[] = [];
   const from = (table: string) => {
     const q: Record<string, unknown> = {};
     const chain = () => q;
@@ -145,7 +149,14 @@ function fakeAdmin(datasets: Record<string, unknown[]>) {
       Promise.resolve({ data: datasets[table] ?? [], error: null }).then(res, rej);
     return q;
   };
-  return { admin: { from } as never, ops };
+  const admin = {
+    from,
+    rpc: async (name: string, args: unknown) => {
+      rpcCalls.push({ name, args });
+      return { data: opts.rpcResults?.[name] ?? [], error: null };
+    },
+  };
+  return { admin: admin as never, ops, rpcCalls };
 }
 
 describe("applyOfferRules date safety (WO-2)", () => {
@@ -394,5 +405,55 @@ describe("offer calendar writes (WO-6)", () => {
     const p = ins!.payload as Record<string, unknown>;
     expect(p.end_time).toBe(new Date(new Date(start).getTime() + 8 * 3600_000).toISOString());
     expect((p.metadata as Record<string, unknown>).end_estimated).toBe(true);
+  });
+});
+
+describe("findOfferConflicts (WO-7)", () => {
+  const overlapping = {
+    id: "evX", title: "Existing gig", user_id: "w1",
+    start_time: new Date(Date.now() + 9 * 86_400_000).toISOString(),
+    end_time: new Date(Date.now() + 11 * 86_400_000).toISOString(),
+    metadata: {},
+  };
+
+  it("returns overlapping calendar events with display fields", async () => {
+    const { admin } = fakeAdmin({ calendar_events: [overlapping] });
+    const { findOfferConflicts, offerCallWindow } = await loadIngest();
+    const w = offerCallWindow({ call_date: future(10) })!;
+    const c = await findOfferConflicts(admin, "w1", "o1", w);
+    expect(c).toHaveLength(1);
+    expect(c[0]).toMatchObject({ id: "evX", title: "Existing gig" });
+  });
+
+  it("excludes the offer's own event (self re-accept is not a conflict)", async () => {
+    const self = { ...overlapping, metadata: { offer_id: "o1" } };
+    const { admin } = fakeAdmin({ calendar_events: [self] });
+    const { findOfferConflicts, offerCallWindow } = await loadIngest();
+    const w = offerCallWindow({ call_date: future(10) })!;
+    const c = await findOfferConflicts(admin, "w1", "o1", w);
+    expect(c).toHaveLength(0);
+  });
+
+  it("blocks on worker_travel_conflicts hard_conflict, ignores other workers", async () => {
+    const { admin, rpcCalls } = fakeAdmin(
+      { calendar_events: [] },
+      { rpcResults: { worker_travel_conflicts: [
+        { worker_id: "w1", hard_conflict: true, travel_infeasible: false, travel_tight: false },
+        { worker_id: "other", hard_conflict: true, travel_infeasible: false, travel_tight: false },
+      ] } },
+    );
+    const { findOfferConflicts, offerCallWindow } = await loadIngest();
+    const w = offerCallWindow({ call_date: future(10) })!;
+    const c = await findOfferConflicts(admin, "w1", "o1", w);
+    expect(c).toHaveLength(1);
+    expect(c[0].id).toBe("assignment-or-availability");
+    expect(rpcCalls[0].name).toBe("worker_travel_conflicts");
+  });
+
+  it("no conflicts → empty list", async () => {
+    const { admin } = fakeAdmin({ calendar_events: [] });
+    const { findOfferConflicts, offerCallWindow } = await loadIngest();
+    const w = offerCallWindow({ call_date: future(10) })!;
+    expect(await findOfferConflicts(admin, "w1", "o1", w)).toHaveLength(0);
   });
 });

@@ -110,3 +110,147 @@ describe("gmail-sync shared pipeline (WO-5)", () => {
     expect(llm.n).toBe(0); // dedup hit → no LLM spend
   });
 });
+
+/* ── WO-7: manual accept conflict check + override ──────────────────── */
+
+const OFFER = {
+  id: "o1", worker_id: "w1", subject: "gig call", sender: "bookings@rhino.com",
+  status: "new", gig_id: null,
+  parsed: { is_offer: true, role: "A1", call_date: "2026-12-20T18:00:00.000Z" },
+};
+// offerCallWindow: no end_date → start+8h → [18:00, 02:00+1d)
+const WIN_START = "2026-12-20T18:00:00.000Z";
+const WIN_END = "2026-12-21T02:00:00.000Z";
+
+const OVERLAP = {
+  id: "ev-overlap", title: "Existing gig", user_id: "w1",
+  start_time: "2026-12-20T20:00:00.000Z", end_time: "2026-12-21T00:00:00.000Z",
+  metadata: {},
+};
+const ADJACENT = {
+  id: "ev-adjacent", title: "Back-to-back gig", user_id: "w1",
+  start_time: "2026-12-20T10:00:00.000Z", end_time: WIN_START, // ends exactly at call start
+  metadata: {},
+};
+const SELF_EVENT = {
+  id: "ev-self", title: "This offer's event", user_id: "w1",
+  start_time: "2026-12-20T19:00:00.000Z", end_time: "2026-12-20T23:00:00.000Z",
+  metadata: { offer_id: "o1" },
+};
+
+/** Fetch mock for offer-action. The calendar_events conflict scan is
+ *  filter-aware: it applies the same lt/or predicates PostgREST would,
+ *  so adjacency and self-exclusion are tested for real. */
+function installOfferActionFetch(opts: {
+  events?: typeof OVERLAP[];
+  rpcHard?: boolean;
+  existingEvent?: { id: string; metadata: Record<string, unknown> } | null;
+}) {
+  const calls: { method: string; url: string; body?: Record<string, unknown> }[] = [];
+  const events = opts.events ?? [];
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+    let body: Record<string, unknown> | undefined;
+    try { body = init?.body ? JSON.parse(String(init.body)) : undefined; } catch { /* not json */ }
+    calls.push({ method, url, body });
+    const u = new URL(url);
+
+    if (url.includes("/auth/v1/user")) return jsonRes({ id: "auth-u1" });
+    if (url.includes("/rest/v1/profiles")) return jsonRes({ id: "w1" });
+    if (url.includes("/rest/v1/rpc/worker_travel_conflicts")) {
+      return jsonRes([{ worker_id: "w1", hard_conflict: !!opts.rpcHard, travel_infeasible: false, travel_tight: false }]);
+    }
+    if (url.includes("/rest/v1/gig_offers")) {
+      if (method === "GET") return jsonRes(OFFER); // maybeSingle → object
+      return jsonRes({}); // PATCH status update
+    }
+    if (url.includes("/rest/v1/calendar_events")) {
+      const sel = u.searchParams.get("select") ?? "";
+      if (method === "GET" && sel.includes("title")) {
+        // Conflict scan: start_time=lt.<end> AND (end_time>start OR null)
+        const lt = u.searchParams.get("start_time") ?? "";
+        const or = u.searchParams.get("or") ?? "";
+        const endBound = lt.replace(/^lt\./, "");
+        const startBound = (or.match(/end_time\.gt\.([^,)&]+)/) ?? [])[1] ?? "";
+        const rows = events.filter((ev) =>
+          ev.start_time < endBound && (ev.end_time === null || ev.end_time > startBound));
+        return jsonRes(rows);
+      }
+      if (method === "GET") {
+        // upsert lookup maybeSingle
+        return opts.existingEvent ? jsonRes(opts.existingEvent) : new Response("", { status: 406 });
+      }
+      return jsonRes({}); // insert / update
+    }
+    return jsonRes({}, 404);
+  }));
+  return calls;
+}
+
+async function callOfferAction(body: Record<string, unknown>) {
+  stubDenoEnv(ENV);
+  await import("./index.ts");
+  const handler = lastServedHandler();
+  const res = await handler(new Request("http://localhost/functions/v1/google-connect", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer test-jwt" },
+    body: JSON.stringify({ action: "offer-action", ...body }),
+  }));
+  return { res, body: await res.json() };
+}
+
+describe("offer-action conflict check (WO-7)", () => {
+  it("overlapping event → blocked, nothing written", async () => {
+    const calls = installOfferActionFetch({ events: [OVERLAP] });
+    const { res, body } = await callOfferAction({ offer_id: "o1", decision: "accepted" });
+    expect(res.status).toBe(200);
+    expect(body.ok).toBe(false);
+    expect(body.conflict.reason).toBe("overlap");
+    expect(body.conflict.events[0]).toMatchObject({ id: "ev-overlap", title: "Existing gig" });
+    // No status write, no calendar write.
+    expect(calls.filter((c) => c.url.includes("gig_offers") && c.method !== "GET")).toHaveLength(0);
+    expect(calls.filter((c) => c.url.includes("calendar_events") && c.method === "POST")).toHaveLength(0);
+  });
+
+  it("adjacent event (ends exactly at call start) → accepts normally", async () => {
+    installOfferActionFetch({ events: [ADJACENT] });
+    const { body } = await callOfferAction({ offer_id: "o1", decision: "accepted" });
+    expect(body.ok).toBe(true);
+    expect(body.status).toBe("converted");
+  });
+
+  it("offer's own event does not self-conflict", async () => {
+    installOfferActionFetch({ events: [SELF_EVENT] });
+    const { body } = await callOfferAction({ offer_id: "o1", decision: "accepted" });
+    expect(body.ok).toBe(true);
+  });
+
+  it("override_conflict → succeeds and stamps conflict_override", async () => {
+    const calls = installOfferActionFetch({ events: [OVERLAP] });
+    const { body } = await callOfferAction({
+      offer_id: "o1", decision: "accepted", override_conflict: true,
+    });
+    expect(body.ok).toBe(true);
+    // The calendar insert carries conflict_override in metadata.
+    const post = calls.find((c) => c.url.includes("calendar_events") && c.method === "POST");
+    expect(post).toBeDefined();
+    expect((post!.body as { metadata?: Record<string, unknown> })?.metadata?.conflict_override).toBe(true);
+  });
+
+  it("assignment/availability hard conflict → blocked the same way", async () => {
+    installOfferActionFetch({ events: [], rpcHard: true });
+    const { body } = await callOfferAction({ offer_id: "o1", decision: "accepted" });
+    expect(body.ok).toBe(false);
+    expect(body.conflict.events[0].id).toBe("assignment-or-availability");
+  });
+
+  it("decline is never conflict-checked", async () => {
+    const calls = installOfferActionFetch({ events: [OVERLAP] });
+    const { body } = await callOfferAction({ offer_id: "o1", decision: "declined" });
+    expect(body.ok).toBe(true);
+    expect(body.status).toBe("declined");
+    // No calendar_events read for conflicts on a decline.
+    expect(calls.filter((c) => c.url.includes("calendar_events"))).toHaveLength(0);
+  });
+});

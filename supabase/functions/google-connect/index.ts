@@ -6,6 +6,7 @@ import {
   applyOfferRules,
   deleteGoogleEvent,
   ingestOfferCandidate,
+  findOfferConflicts,
   offerCallWindow,
   upsertOfferCalendarEvent,
   pushGoogleEvent,
@@ -436,7 +437,7 @@ serve(async (req) => {
 
     // ── Offer action: worker accepts / declines / counters ──
     if (action === "offer-action") {
-      const { offer_id, decision, counter_rate } = body ?? {};
+      const { offer_id, decision, counter_rate, override_conflict } = body ?? {};
       if (!offer_id || !["accepted", "declined", "countered"].includes(decision)) {
         return json({ error: "bad request" }, 400);
       }
@@ -453,11 +454,31 @@ serve(async (req) => {
       // promotes the offer to 'converted' (on the board, not just decided).
       // upsertOfferCalendarEvent stores a concrete end_time and converges
       // re-accepts onto one row — identical semantics to auto-accept (WO-6).
+      // WO-7: manual accept gets the same conflict evaluation auto-accept
+      // has — calendar overlaps plus marketplace assignments/availability.
+      // A conflict blocks everything (no status write, no calendar row)
+      // unless the worker explicitly overrides; the override is recorded
+      // on the event metadata and logged for audit.
       let eventWritten = false;
       if (decision === "accepted") {
+        const win = offerCallWindow(parsed);
+        const conflicts = win
+          ? await findOfferConflicts(admin, profileId, offer_id, win)
+          : [];
+        if (conflicts.length && !override_conflict) {
+          return json({ ok: false, conflict: { reason: "overlap", events: conflicts } });
+        }
+        if (conflicts.length) {
+          console.error(
+            `offer-action conflict override: offer ${offer_id} over ${conflicts.map((c) => c.id).join(", ")}`,
+          );
+        }
         const cal = await upsertOfferCalendarEvent(admin, profileId, offer, parsed, {
           description: `Auto-logged from offer: ${offer.subject ?? ""}\n${parsed.location ?? ""}`,
-          metadata: { gig_id: offer.gig_id ?? null },
+          metadata: {
+            gig_id: offer.gig_id ?? null,
+            ...(conflicts.length ? { conflict_override: true } : {}),
+          },
         });
         if (!cal.ok) console.error(`offer-action calendar write failed for ${offer_id}`);
         else eventWritten = true;

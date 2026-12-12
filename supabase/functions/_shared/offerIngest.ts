@@ -298,6 +298,63 @@ export async function upsertOfferCalendarEvent(
   return { ok: true };
 }
 
+/** Conflict truth-set for a proposed offer window (WO-7): calendar
+ *  overlaps on the worker's own events (self re-accept excluded via
+ *  metadata->>offer_id) plus assignment/availability hard conflicts via
+ *  the shared worker_travel_conflicts RPC. Returns display-ready rows —
+ *  callers decide block vs override. Adjacency is not a conflict
+ *  (strict inequalities, same as the auto-accept gate). */
+export async function findOfferConflicts(
+  admin: SupabaseClient,
+  profileId: string,
+  offerId: string,
+  win: { start: Date; end: Date },
+): Promise<{ id: string; title: string | null; start_time: string | null; end_time: string | null }[]> {
+  const conflicts: { id: string; title: string | null; start_time: string | null; end_time: string | null }[] = [];
+
+  const { data: evs } = await admin
+    .from("calendar_events").select("id, title, start_time, end_time, metadata")
+    .eq("user_id", profileId)
+    .lt("start_time", win.end.toISOString())
+    .or(`end_time.gt.${win.start.toISOString()},end_time.is.null`);
+  for (const ev of evs ?? []) {
+    // Re-accepting an offer must not conflict with its own event.
+    if (((ev.metadata as Record<string, unknown> | null)?.offer_id) === offerId) continue;
+    conflicts.push({
+      id: ev.id,
+      title: (ev.title as string | null) ?? null,
+      start_time: (ev.start_time as string | null) ?? null,
+      end_time: (ev.end_time as string | null) ?? null,
+    });
+  }
+
+  // Marketplace-side truth: confirmed assignments + declared unavailable
+  // blocks. Service-role call → the RPC's related-company guard emits
+  // rows unfiltered. A failed RPC is logged and treated as no-conflict —
+  // calendar overlaps are still enforced; blocking every accept on a
+  // transient RPC error would be worse.
+  const { data: tc, error: rpcErr } = await admin.rpc("worker_travel_conflicts", {
+    p_worker_ids: [profileId],
+    p_start: win.start.toISOString(),
+    p_end: win.end.toISOString(),
+    p_venue_lat: null,
+    p_venue_lng: null,
+  });
+  if (rpcErr) {
+    console.error(`worker_travel_conflicts failed for ${profileId}:`, rpcErr.message);
+  } else if ((tc ?? []).some((r: { worker_id?: string; hard_conflict?: boolean }) =>
+      r.worker_id === profileId && r.hard_conflict)) {
+    conflicts.push({
+      id: "assignment-or-availability",
+      title: "Confirmed shift or declared unavailable time",
+      start_time: win.start.toISOString(),
+      end_time: win.end.toISOString(),
+    });
+  }
+
+  return conflicts;
+}
+
 /** Evaluate a worker's enabled offer_rules against freshly ingested offers.
  *  Matching rules auto-accept / decline / counter; require_no_conflict rules
  *  flag overlapping calls as 'conflict' for manual review instead. */
