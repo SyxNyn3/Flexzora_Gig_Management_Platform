@@ -413,16 +413,18 @@ const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({ payment, gig }) => 
               </div>
               
               <div className="space-y-4">
+                {/* UI-4: line items stack below sm (grid-cols-2) instead
+                    of crushing the 12-col row; sm+ keeps 12 columns. */}
                 {invoiceData.items.map((item, index) => (
-                  <div key={index} className="grid grid-cols-12 gap-2 items-center">
-                    <div className="col-span-5">
+                  <div key={index} className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center">
+                    <div className="col-span-2 sm:col-span-5">
                       <Input
                         placeholder="Description"
                         value={item.description}
                         onChange={(e) => updateInvoiceItem(index, 'description', e.target.value)}
                       />
                     </div>
-                    <div className="col-span-2">
+                    <div className="col-span-1 sm:col-span-2">
                       <Input
                         type="number"
                         placeholder="Quantity"
@@ -430,7 +432,7 @@ const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({ payment, gig }) => 
                         onChange={(e) => updateInvoiceItem(index, 'quantity', parseFloat(e.target.value) || 0)}
                       />
                     </div>
-                    <div className="col-span-2">
+                    <div className="col-span-1 sm:col-span-2">
                       <Input
                         type="number"
                         placeholder="Rate"
@@ -438,7 +440,7 @@ const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({ payment, gig }) => 
                         onChange={(e) => updateInvoiceItem(index, 'rate', parseFloat(e.target.value) || 0)}
                       />
                     </div>
-                    <div className="col-span-2">
+                    <div className="col-span-1 sm:col-span-2">
                       <Input
                         type="number"
                         placeholder="Amount"

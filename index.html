@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
@@ -60,9 +60,12 @@
     <!-- Flexzora.pro is a marketplace and operations platform for live-event production. Production companies post crew calls for riggers, stagehands, drivers and more; workers find shifts matched to their skills, clock in on site, and get paid on approval. The interactive app requires JavaScript. -->
     <title>Flexzora.pro — Post crew gigs or find your next production gig</title>
     <style>
-      /* Paint the shell dark before the CSS bundle arrives — prevents a white flash on cold load. */
-      html { background-color: hsl(222 24% 7%); color-scheme: dark; }
-      body { background-color: hsl(222 24% 7%); }
+      /* Pre-CSS paint only — next-themes sets .dark/.light before first
+         paint, so scope the dark shell paint to the class it controls.
+         Default theme is dark (UI-5a); light users get the light paint. */
+      html { color-scheme: light dark; }
+      html.dark { background-color: hsl(222 24% 7%); color-scheme: dark; }
+      html.dark body { background-color: hsl(222 24% 7%); }
     </style>
   </head>
   <body>

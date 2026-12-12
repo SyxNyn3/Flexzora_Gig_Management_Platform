@@ -415,7 +415,9 @@ const CalendarView: React.FC = () => {
       {/* Calendar */}
       <Card>
         <CardContent className="p-6">
-          <div style={{ height: '600px' }}>
+          {/* UI-4: cap calendar height at 70vh on short viewports so the
+              grid never overflows the screen on mobile. */}
+          <div style={{ height: 'min(600px, 70vh)' }}>
             <Calendar
               localizer={localizer}
               events={calendarEvents}

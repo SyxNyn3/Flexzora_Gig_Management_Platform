@@ -20,6 +20,8 @@ import { Bell, Calendar, DollarSign, LogOut, User, Briefcase, Plus, MessageSquar
 import { Badge } from '@/components/ui/badge';
 import { useNotifications } from '@/hooks/useSupabaseQuery';
 import { COPILOT_ENABLED } from '@/lib/copilot/service';
+import { useTheme } from 'next-themes';
+import { Sun, Moon } from 'lucide-react';
 
 // Left-sidebar navigation for the logged-in app (was a top navbar).
 // Desktop: collapsible w-60 sidebar ↔ w-16 icon rail (UI-1), full height.
@@ -52,6 +54,9 @@ const Navbar: React.FC = () => {
   // scroll-lock, focus); `drawerMounted`/`drawerShown` drive the mount +
   // slide animation so close animates before unmount.
   const [mobileOpen, setMobileOpen] = useState(false);
+  // UI-5a: theme toggle state — next-themes persists the choice; the
+  // button flips dark↔light (default is dark per the provider).
+  const { theme, setTheme } = useTheme();
   const [drawerMounted, setDrawerMounted] = useState(false);
   const [drawerShown, setDrawerShown] = useState(false);
   const hamburgerRef = useRef<HTMLButtonElement>(null);
@@ -408,6 +413,16 @@ const Navbar: React.FC = () => {
         <span>Integrations</span>
       </Link>
       <div className="flex items-center gap-2">
+        {/* UI-5a theme toggle — flips dark↔light, persists via next-themes */}
+        <Button
+          variant="ghost"
+          size="sm"
+          className={`px-2 ${inDrawer ? 'min-h-[44px] min-w-[44px]' : ''}`}
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+        >
+          {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        </Button>
         <Button
           variant="ghost"
           size="sm"
@@ -466,6 +481,20 @@ const Navbar: React.FC = () => {
           </Link>
         </TooltipTrigger>
         <TooltipContent side="right">Integrations</TooltipContent>
+      </Tooltip>
+      {/* UI-5a theme toggle — rail mode icon button */}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            className="flex items-center justify-center w-10 h-10 mx-auto rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+          >
+            {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="right">{theme === 'dark' ? 'Light mode' : 'Dark mode'}</TooltipContent>
       </Tooltip>
       <AccountMenu railMode />
     </div>

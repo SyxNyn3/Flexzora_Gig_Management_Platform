@@ -10,7 +10,10 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   // overflow-x-clip (not hidden): hidden creates a scroll container on
   // this ancestor, which breaks the sidebar's position:sticky pinning.
   return (
-    <div className="relative min-h-screen [overflow-x:clip] bg-[#0A0A0B] text-zinc-100">
+    // UI-5a: theme tokens instead of hardcoded dark — the .dark class
+    // on <html> (next-themes) selects the palette; light mode gets the
+    // :root theme. Ambient glows keep their subtle opacities.
+    <div className="relative min-h-screen [overflow-x:clip] bg-background text-foreground">
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.03]"
         style={{

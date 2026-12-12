@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ThemeProvider } from 'next-themes';
 import { validateSession } from '@/lib/auth';
 import App from './App.tsx';
 import './index.css';
@@ -14,6 +15,12 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <App />
+    {/* UI-5a: default dark (the live-event theme), user-toggleable.
+        enableSystem=false keeps the default deterministic — the toggle
+        is the only switch. Landing route stays dark regardless (it
+        doesn't consume theme tokens). */}
+    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+      <App />
+    </ThemeProvider>
   </StrictMode>
 );
