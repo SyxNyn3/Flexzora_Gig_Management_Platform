@@ -102,6 +102,13 @@ const LoadingSpinner: React.FC = () => {
   );
 };
 
+// UX-1 alias redirect that preserves the query string and hash —
+// plain <Navigate to="/x"> would drop both.
+const AliasRedirect: React.FC<{ to: string }> = ({ to }) => {
+  const { search, hash } = useLocation();
+  return <Navigate to={`${to}${search}${hash}`} replace />;
+};
+
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, profile, loading, signOut } = useAuth();
   const [validating, setValidating] = useState(true);
@@ -408,6 +415,11 @@ const AppRoutes: React.FC = () => {
           path="/schedule"
           element={<Navigate to="/calendar" replace />}
         />
+        {/* UX-1 worker-nav aliases — additive redirects, existing stub pattern */}
+        <Route path="/today" element={<AliasRedirect to="/dashboard" />} />
+        <Route path="/calls" element={<AliasRedirect to="/offers" />} />
+        <Route path="/money" element={<AliasRedirect to="/ledger" />} />
+        <Route path="/gear" element={<AliasRedirect to="/market" />} />
         <Route
           path="/finances"
           element={

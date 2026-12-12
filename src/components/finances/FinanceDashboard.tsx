@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -29,6 +30,9 @@ interface FinanceStats {
 
 const FinanceDashboard: React.FC = () => {
   const { profile } = useAuth();
+  const [searchParams] = useSearchParams();
+  // ?tab=expenses deep-link (Money ▸ Expenses); anything else → payments.
+  const initialTab = searchParams.get('tab') === 'expenses' ? 'expenses' : 'payments';
   const [stats, setStats] = useState<FinanceStats>({
     totalEarnings: 0,
     monthlyEarnings: 0,
@@ -340,8 +344,9 @@ const FinanceDashboard: React.FC = () => {
         </Card>
       </div>
 
-      {/* Detailed Tables */}
-      <Tabs defaultValue="payments" className="w-full">
+      {/* Detailed Tables — initial tab from ?tab= (Money ▸ Expenses
+          deep-links here); invalid/absent values fall back to payments. */}
+      <Tabs defaultValue={initialTab} className="w-full">
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="payments">Payments</TabsTrigger>
           <TabsTrigger value="expenses">Expenses</TabsTrigger>

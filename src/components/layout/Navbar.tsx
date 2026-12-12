@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/contexts/AuthContext';
 import { useHasCompanyMembership } from '@/hooks/useMarketplace';
-import { Bell, Calendar, DollarSign, LogOut, User, Briefcase, Plus, MessageSquare, Users, CalendarDays, Upload, Sparkles, Megaphone, KanbanSquare, FileDown, AlertTriangle, ShieldCheck, Inbox, Clock, UserCog, Wallet, FileCheck, Menu, X, Landmark, Store, FileSignature, Plug, Mail } from 'lucide-react';
+import { Bell, Calendar, DollarSign, LogOut, User, Briefcase, Plus, MessageSquare, Users, CalendarDays, Upload, Sparkles, Megaphone, KanbanSquare, FileDown, AlertTriangle, ShieldCheck, Clock, UserCog, Wallet, FileCheck, Menu, X, Landmark, Store, FileSignature, Plug, Mail, Receipt } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import NotificationCenter from '@/components/notifications/NotificationCenter';
 import { useNotifications } from '@/hooks/useSupabaseQuery';
@@ -27,6 +27,15 @@ interface NavItem {
   path: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
+  /** Extra query string appended to the link target (e.g. '?tab=expenses'). */
+  search?: string;
+  /** Match pathname exactly instead of as a prefix. */
+  exact?: boolean;
+}
+
+interface NavSection {
+  label: string;
+  items: NavItem[];
 }
 
 const Navbar: React.FC = () => {
@@ -45,30 +54,53 @@ const Navbar: React.FC = () => {
     navigate('/auth');
   };
 
-  const workerNavItems: NavItem[] = [
-    { path: '/dashboard', label: 'Dashboard', icon: Briefcase },
-    { path: '/feed', label: 'Feed', icon: Inbox },
-    { path: '/offers', label: 'Offers', icon: Mail },
-    { path: '/shifts', label: 'Shifts', icon: Calendar },
-    { path: '/crew', label: 'Crew', icon: Users },
-    { path: '/payouts', label: 'Payouts', icon: DollarSign },
-    { path: '/ledger', label: 'Ledger', icon: Wallet },
-    { path: '/invoices', label: 'Invoices', icon: FileDown },
-    { path: '/tax-playbook', label: 'Tax playbook', icon: Landmark },
-    { path: '/start-pack', label: 'Start pack', icon: FileCheck },
-    { path: '/deal-memos', label: 'Deal memos', icon: FileSignature },
-    { path: '/market', label: 'Market', icon: Store },
-    { path: '/gigs', label: 'Gigs', icon: Briefcase },
-    { path: '/applications', label: 'Applications', icon: MessageSquare },
-    { path: '/calendar', label: 'Calendar', icon: CalendarDays },
-    { path: '/availability', label: 'Availability', icon: Clock },
-    { path: '/finances', label: 'Finances', icon: DollarSign },
-    { path: '/integrations', label: 'Integrations', icon: Plug },
+  // UX-1: worker nav regrouped 18 flat items → 6 sections. Labels here
+  // are the UX-2 destination names (Today / Call offers / Open shifts /
+  // Available gigs / Money overview / Tax / Start packs / Gear market /
+  // Crew boards / Profile & settings). Every former route is preserved;
+  // /feed, /profile, /integrations live in the footer block instead.
+  // Companies is a seam only — Start packs + Deal memos group here until
+  // the catalog thin slice lands (no /companies route is created).
+  const workerNavSections: NavSection[] = [
+    { label: 'Today', items: [
+      { path: '/dashboard', label: 'Today', icon: Briefcase, exact: true },
+    ]},
+    { label: 'Calls', items: [
+      { path: '/offers', label: 'Call offers', icon: Mail },
+      { path: '/shifts', label: 'Open shifts', icon: Calendar },
+      { path: '/gigs', label: 'Available gigs', icon: Briefcase },
+      { path: '/applications', label: 'Applications', icon: MessageSquare },
+    ]},
+    { label: 'Calendar', items: [
+      { path: '/calendar', label: 'Calendar', icon: CalendarDays },
+      { path: '/availability', label: 'Availability', icon: Clock },
+    ]},
+    { label: 'Companies', items: [
+      { path: '/start-pack', label: 'Start packs', icon: FileCheck },
+      { path: '/deal-memos', label: 'Deal memos', icon: FileSignature },
+    ]},
+    { label: 'Money', items: [
+      { path: '/ledger', label: 'Ledger', icon: Wallet },
+      { path: '/invoices', label: 'Invoices', icon: FileDown },
+      { path: '/payouts', label: 'Payouts', icon: DollarSign },
+      { path: '/finances', search: '?tab=expenses', label: 'Expenses', icon: Receipt },
+      { path: '/finances', label: 'Money overview', icon: DollarSign },
+      { path: '/tax-playbook', label: 'Tax', icon: Landmark },
+    ]},
+    { label: 'Crew', items: [
+      { path: '/crew', label: 'Crew boards', icon: Users },
+      { path: '/market', label: 'Gear market', icon: Store },
+    ]},
   ];
+
+  // Flat lookups for dedup + company-side rendering. /feed and
+  // /integrations left both lists — the shared footer owns them now.
+  const workerNavItems: NavItem[] = workerNavSections.flatMap((s) => s.items);
+  const workerPaths = new Set(workerNavItems.map((i) => i.path));
+  const footerPaths = new Set(['/feed', '/profile', '/integrations']);
 
   const companyNavItems: NavItem[] = [
     { path: '/dashboard', label: 'Dashboard', icon: Briefcase },
-    { path: '/feed', label: 'Feed', icon: Inbox },
     { path: '/events', label: 'Events', icon: CalendarDays },
     { path: '/timesheets', label: 'Timesheets', icon: Calendar },
     { path: '/roster', label: 'Roster', icon: Users },
@@ -85,44 +117,109 @@ const Navbar: React.FC = () => {
     { path: '/gigs', label: 'Gigs', icon: Briefcase },
     { path: '/workforce', label: 'Workforce', icon: Users },
     { path: '/finances', label: 'Finances', icon: DollarSign },
-    { path: '/integrations', label: 'Integrations', icon: Plug },
   ];
 
   // A worker-profile account with a company_members row operates a company
-  // under the same login — show the union of both nav sets (deduped by path).
+  // under the same login — worker sections first, then the company items
+  // under a single "Company" header, deduped by path (and against the
+  // footer destinations). No mode switcher — grouping only.
   const hasCompanyMembership = useHasCompanyMembership();
   const isCompanySide = profile?.role === 'company' || hasCompanyMembership;
-  const navItems = profile?.role === 'admin'
-    ? [...workerNavItems, { path: '/admin/waitlist', label: 'Waitlist', icon: Users }]
-    : isCompanySide
-      ? (profile?.role === 'company'
-          ? companyNavItems
-          : [...workerNavItems, ...companyNavItems.filter((c) => !workerNavItems.some((w) => w.path === c.path))])
-      : workerNavItems;
+  const isWorkerSide = profile?.role !== 'company';
+  const companyGroupItems = companyNavItems.filter(
+    (c) => !workerPaths.has(c.path) && !footerPaths.has(c.path),
+  );
+  const waitlistItem: NavItem = { path: '/admin/waitlist', label: 'Waitlist', icon: Users };
 
-  const isActive = (path: string) => location.pathname.startsWith(path);
+  // Active matching (UX-1 item 6): /dashboard is exact-only; the two
+  // /finances items split on ?tab= (Expenses ↔ Money overview, bogus
+  // values land on Money overview); everything else prefix-matches as
+  // before. /shifts/:id/crew therefore highlights Calls ▸ Open shifts —
+  // documented choice, not both Crew boards and Open shifts.
+  const isItemActive = (item: NavItem) => {
+    if (item.exact) return location.pathname === item.path;
+    if (item.path === '/finances') {
+      const isExpensesTab = new URLSearchParams(location.search).get('tab') === 'expenses';
+      return location.pathname === '/finances' && isExpensesTab === (item.search === '?tab=expenses');
+    }
+    return location.pathname.startsWith(item.path);
+  };
+
+  const navLink = (item: NavItem, indented: boolean, key: string) => {
+    const Icon = item.icon;
+    const active = isItemActive(item);
+    return (
+      <Link
+        key={key}
+        to={`${item.path}${item.search ?? ''}`}
+        onClick={() => setMobileOpen(false)}
+        className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+          indented ? 'pl-9' : ''
+        } ${
+          active
+            ? 'text-primary bg-primary/10'
+            : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+        }`}
+      >
+        <Icon className="w-4 h-4 shrink-0" />
+        <span>{item.label}</span>
+      </Link>
+    );
+  };
+
+  const sectionHeader = (label: string, active: boolean, key: string) => (
+    <p
+      key={key}
+      className={`px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider ${
+        active ? 'text-primary' : 'text-muted-foreground/70'
+      }`}
+    >
+      {label}
+    </p>
+  );
+
+  // Worker shell: six sections, sub-items always visible (indented).
+  // A single-item section (Today) renders the link at header weight —
+  // header and link are the same row per the work order.
+  const workerNavList = (
+    <>
+      {workerNavSections.map((section) => {
+        const anyActive = section.items.some(isItemActive);
+        if (section.items.length === 1) {
+          return (
+            <div key={section.label} className="pt-2">
+              {navLink(section.items[0], false, section.label)}
+            </div>
+          );
+        }
+        return (
+          <div key={section.label}>
+            {sectionHeader(section.label, anyActive, section.label)}
+            {section.items.map((item) => navLink(item, true, item.path + (item.search ?? '')))}
+          </div>
+        );
+      })}
+      {profile?.role === 'admin' && navLink(waitlistItem, false, 'admin-waitlist')}
+      {isWorkerSide && isCompanySide && companyGroupItems.length > 0 && (
+        <div>
+          {sectionHeader('Company', companyGroupItems.some(isItemActive), 'company')}
+          {companyGroupItems.map((item) => navLink(item, true, 'co-' + item.path))}
+        </div>
+      )}
+    </>
+  );
+
+  // Company-only shell: the flat 17-item list, unchanged destinations.
+  const companyNavList = (
+    <>
+      {companyNavItems.map((item) => navLink(item, false, item.path))}
+      {profile?.role === 'admin' && navLink(waitlistItem, false, 'admin-waitlist')}
+    </>
+  );
 
   const navList = (
     <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-      {navItems.map((item) => {
-        const Icon = item.icon;
-        const active = isActive(item.path);
-        return (
-          <Link
-            key={item.path}
-            to={item.path}
-            onClick={() => setMobileOpen(false)}
-            className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-              active
-                ? 'text-primary bg-primary/10'
-                : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-            }`}
-          >
-            <Icon className="w-4 h-4 shrink-0" />
-            <span>{item.label}</span>
-          </Link>
-        );
-      })}
+      {isWorkerSide ? workerNavList : companyNavList}
     </nav>
   );
 
@@ -130,6 +227,32 @@ const Navbar: React.FC = () => {
   // bottom of the sidebar on desktop and the drawer on mobile.
   const footer = user ? (
     <div className="border-t border-border/60 p-3 space-y-2">
+      {/* UX-1 footer destinations: Feed (bell → /feed lands in UX-7),
+          Profile & settings, Integrations. */}
+      <Link
+        to="/profile"
+        onClick={() => setMobileOpen(false)}
+        className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+          location.pathname === '/profile'
+            ? 'text-primary bg-primary/10'
+            : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+        }`}
+      >
+        <User className="w-4 h-4 shrink-0" />
+        <span>Profile &amp; settings</span>
+      </Link>
+      <Link
+        to="/integrations"
+        onClick={() => setMobileOpen(false)}
+        className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+          location.pathname.startsWith('/integrations')
+            ? 'text-primary bg-primary/10'
+            : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+        }`}
+      >
+        <Plug className="w-4 h-4 shrink-0" />
+        <span>Integrations</span>
+      </Link>
       <div className="flex items-center gap-2">
         <Button
           variant="ghost"
@@ -174,7 +297,7 @@ const Navbar: React.FC = () => {
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => navigate('/profile')}>
             <User className="mr-2 h-4 w-4" />
-            <span>Profile</span>
+            <span>Profile &amp; settings</span>
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => navigate('/calendar')}>
             <Calendar className="mr-2 h-4 w-4" />
