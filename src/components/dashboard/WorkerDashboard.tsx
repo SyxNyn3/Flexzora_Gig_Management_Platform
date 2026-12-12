@@ -380,7 +380,7 @@ const WorkerDashboard: React.FC = () => {
               <CardContent className="space-y-3">
                 <Button className="w-full justify-start" onClick={() => navigate('/gigs')}>
                   <Briefcase className="h-4 w-4 mr-2" />
-                  Find New Gigs
+                  Find Available Gigs
                 </Button>
                 <Button variant="outline" className="w-full justify-start" onClick={() => navigate('/applications')}>
                   <Clock className="h-4 w-4 mr-2" />
@@ -388,11 +388,11 @@ const WorkerDashboard: React.FC = () => {
                 </Button>
                 <Button variant="outline" className="w-full justify-start" onClick={() => navigate('/finances')}>
                   <DollarSign className="h-4 w-4 mr-2" />
-                  Track Earnings
+                  Money overview
                 </Button>
                 <Button variant="outline" className="w-full justify-start" onClick={() => navigate('/profile')}>
                   <Users className="h-4 w-4 mr-2" />
-                  Update Profile
+                  Profile &amp; settings
                 </Button>
               </CardContent>
             </Card>

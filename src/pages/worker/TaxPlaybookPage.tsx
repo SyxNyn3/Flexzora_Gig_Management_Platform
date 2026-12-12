@@ -122,7 +122,7 @@ const TaxPlaybookPage: React.FC = () => {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Crew tax playbook</h1>
+        <h1 className="text-3xl font-bold mb-2">Tax</h1>
         <p className="text-muted-foreground">
           The deductions 1099 crew routinely miss, and an honest look at forming an LLC.
         </p>

@@ -120,7 +120,7 @@ const ListingDetailPage: React.FC = () => {
         <Package className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
         <h1 className="text-2xl font-bold mb-2">Listing not found</h1>
         <p className="text-muted-foreground mb-6">It may have sold or been removed.</p>
-        <Button asChild variant="outline"><Link to="/market">Back to Market</Link></Button>
+        <Button asChild variant="outline"><Link to="/market">Back to Gear market</Link></Button>
       </div>
     );
   }
@@ -131,7 +131,7 @@ const ListingDetailPage: React.FC = () => {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
       <Button variant="ghost" size="sm" className="mb-4" asChild>
-        <Link to="/market"><ArrowLeft className="w-4 h-4 mr-2" />Back to Market</Link>
+        <Link to="/market"><ArrowLeft className="w-4 h-4 mr-2" />Back to Gear market</Link>
       </Button>
 
       <div className="grid md:grid-cols-2 gap-8">

@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/contexts/AuthContext';
 import { useHasCompanyMembership } from '@/hooks/useMarketplace';
-import { Bell, Calendar, DollarSign, LogOut, User, Briefcase, Plus, MessageSquare, Users, CalendarDays, Upload, Sparkles, Megaphone, KanbanSquare, FileDown, AlertTriangle, ShieldCheck, Clock, UserCog, Wallet, FileCheck, Menu, X, Landmark, Store, FileSignature, Plug, Mail, Receipt } from 'lucide-react';
+import { Bell, Calendar, DollarSign, LogOut, User, Briefcase, Plus, MessageSquare, Users, CalendarDays, Upload, Sparkles, Megaphone, KanbanSquare, FileDown, AlertTriangle, ShieldCheck, Clock, UserCog, Wallet, FileCheck, Menu, X, Landmark, Store, FileSignature, Plug, Mail, Receipt, Rss } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import NotificationCenter from '@/components/notifications/NotificationCenter';
 import { useNotifications } from '@/hooks/useSupabaseQuery';
@@ -230,6 +230,18 @@ const Navbar: React.FC = () => {
       {/* UX-1 footer destinations: Feed (bell → /feed lands in UX-7),
           Profile & settings, Integrations. */}
       <Link
+        to="/feed"
+        onClick={() => setMobileOpen(false)}
+        className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+          location.pathname === '/feed'
+            ? 'text-primary bg-primary/10'
+            : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+        }`}
+      >
+        <Rss className="w-4 h-4 shrink-0" />
+        <span>Feed</span>
+      </Link>
+      <Link
         to="/profile"
         onClick={() => setMobileOpen(false)}
         className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
@@ -261,7 +273,7 @@ const Navbar: React.FC = () => {
           onClick={() => setShowNotifications(true)}
         >
           <Bell className="w-4 h-4 mr-2" />
-          Notifications
+          Feed
           {unreadCount > 0 && (
             <Badge className="ml-auto h-5 min-w-5 rounded-full px-1 text-xs bg-primary">
               {unreadCount > 99 ? '99+' : unreadCount}

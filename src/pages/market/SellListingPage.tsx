@@ -84,7 +84,7 @@ const SellListingPage: React.FC = () => {
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8">
       <Button variant="ghost" size="sm" className="mb-4" asChild>
-        <Link to="/market"><ArrowLeft className="w-4 h-4 mr-2" />Back to Market</Link>
+        <Link to="/market"><ArrowLeft className="w-4 h-4 mr-2" />Back to Gear market</Link>
       </Button>
 
       <h1 className="text-3xl font-bold mb-2">Sell gear to the crew</h1>

@@ -221,7 +221,7 @@ const FinanceDashboard: React.FC = () => {
       {/* Header */}
       <div className="mb-8 flex justify-between items-start">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Financial Dashboard</h1>
+          <h1 className="text-3xl font-bold text-foreground">Money overview</h1>
           <p className="text-muted-foreground mt-2">
             Track your earnings, expenses, and financial performance
           </p>

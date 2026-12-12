@@ -40,7 +40,7 @@ const CrewHubPage: React.FC = () => {
       <div>
         <h1 className="text-2xl font-bold text-foreground flex items-center">
           <Users className="h-6 w-6 mr-2 text-primary" />
-          Crew
+          Crew boards
         </h1>
         <p className="text-muted-foreground mt-1">
           Your shifts' crew boards — rides, bunks, food runs, IOUs, and the shift chat. Pick a shift to open its board.

@@ -131,7 +131,7 @@ const ShiftMarketplacePage: React.FC = () => {
   return (
     <div className="max-w-5xl mx-auto p-6 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Shifts</h1>
+        <h1 className="text-2xl font-bold">Open shifts</h1>
         <p className="text-sm text-muted-foreground">Calls ranked by your match score. Only shifts you're credentialed for are shown.</p>
       </div>
 

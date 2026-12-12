@@ -89,7 +89,7 @@ const PaymentSuccess: React.FC = () => {
           </CardContent>
           <CardFooter>
             <Button onClick={() => navigate('/finances')} className="w-full">
-              Return to Finance Dashboard
+              Return to Money overview
             </Button>
           </CardFooter>
         </Card>
@@ -152,7 +152,7 @@ const PaymentSuccess: React.FC = () => {
             <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
           <Button variant="outline" onClick={() => navigate('/dashboard')} className="w-full">
-            Return to Dashboard
+            Return to Today
           </Button>
         </CardFooter>
       </Card>
