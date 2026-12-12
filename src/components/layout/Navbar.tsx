@@ -14,7 +14,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useHasCompanyMembership } from '@/hooks/useMarketplace';
 import { Bell, Calendar, DollarSign, LogOut, User, Briefcase, Plus, MessageSquare, Users, CalendarDays, Upload, Sparkles, Megaphone, KanbanSquare, FileDown, AlertTriangle, ShieldCheck, Clock, UserCog, Wallet, FileCheck, Menu, X, Landmark, Store, FileSignature, Plug, Mail, Receipt, Rss } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import NotificationCenter from '@/components/notifications/NotificationCenter';
 import { useNotifications } from '@/hooks/useSupabaseQuery';
 import { COPILOT_ENABLED } from '@/lib/copilot/service';
 
@@ -42,7 +41,9 @@ const Navbar: React.FC = () => {
   const { user, profile, signOut } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [showNotifications, setShowNotifications] = useState(false);
+  // UX-7: the bell is a link to /feed — FeedPage is the single inbox and
+  // marks notifications read on open. NotificationCenter is no longer
+  // rendered here (component file kept for now).
   const [mobileOpen, setMobileOpen] = useState(false);
   // Real unread count for the badge — was hardcoded to 3, which showed a
   // phantom count whenever the panel was actually empty.
@@ -270,7 +271,7 @@ const Navbar: React.FC = () => {
           variant="ghost"
           size="sm"
           className="relative flex-1 justify-start"
-          onClick={() => setShowNotifications(true)}
+          onClick={() => { setMobileOpen(false); navigate('/feed'); }}
         >
           <Bell className="w-4 h-4 mr-2" />
           Feed
@@ -349,7 +350,7 @@ const Navbar: React.FC = () => {
                   <Plus className="w-4 h-4" />
                 </Button>
               )}
-              <Button variant="ghost" size="sm" className="relative" onClick={() => setShowNotifications(true)}>
+              <Button variant="ghost" size="sm" className="relative" onClick={() => navigate('/feed')}>
                 <Bell className="w-5 h-5" />
                 {unreadCount > 0 && (
                   <Badge className="absolute -top-1 -right-1 h-5 min-w-5 rounded-full px-1 text-xs bg-primary">
@@ -435,10 +436,6 @@ const Navbar: React.FC = () => {
         )}
       </aside>
 
-      <NotificationCenter
-        isOpen={showNotifications}
-        onClose={() => setShowNotifications(false)}
-      />
     </>
   );
 };
