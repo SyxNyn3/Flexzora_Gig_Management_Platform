@@ -8,14 +8,16 @@ import SetupChecklist from '@/components/onboarding/SetupChecklist';
 import ForwardingCard from '@/components/offers/ForwardingCard';
 import CompanyAccessCard from '@/components/dashboard/CompanyAccessCard';
 import { supabase } from '@/lib/supabase';
-import { useGigs, useApplications, usePayments, useExpenses, useRealtimeNotifications, useNotifications } from '@/hooks/useSupabaseQuery';
+import { useGigs, useApplications, usePayments, useExpenses, useRealtimeNotifications, useNotifications, useSupabaseQuery } from '@/hooks/useSupabaseQuery';
+import { fetchLedgerSummary } from '@/lib/ledger';
+import { money } from '@/components/marketplace/format';
 import ReviewStars from '@/components/reviews/ReviewStars';
 import {
   Calendar,
   DollarSign,
   Clock,
   MapPin,
-  TrendingUp,
+  Wallet,
   Bell,
   ArrowRight,
   CheckCircle,
@@ -43,6 +45,14 @@ const WorkerDashboard: React.FC = () => {
   useExpenses({ workerId: profile?.id });
   const { data: notifications } = useNotifications(profile?.id);
   const unreadNotifications = (notifications || []).filter((n) => !n.read).length;
+
+  // UX-6: exactly one money figure on Today — "Still owed" from the ledger
+  // summary (same RPC LedgerPage reads), current calendar year. Display
+  // only: no other page's earnings computation changes. On error the card
+  // shows "—" rather than a fabricated $0.
+  const ledgerYear = new Date().getFullYear();
+  const ledgerSummary = useSupabaseQuery(() => fetchLedgerSummary(ledgerYear), [ledgerYear]);
+  const outstandingCents = ledgerSummary.data?.outstanding_cents;
 
   // UX-4: forwarding card on Today until the worker's first gig_offers row
   // exists, then never again — head-count signal, same discipline as the
@@ -108,25 +118,13 @@ const WorkerDashboard: React.FC = () => {
   const todaysGigs = upcomingGigs.filter(gig => isToday(gig.date));
   const tomorrowsGigs = upcomingGigs.filter(gig => isTomorrow(gig.date));
 
-  // Calculate stats from real data
-  const totalEarnings = payments
-    .filter(payment => payment.status === 'paid')
-    .reduce((sum, payment) => sum + payment.amount, 0);
-    
-  const thisMonth = payments
-    .filter(payment => {
-      const paidDate = payment.paid_date ? new Date(payment.paid_date) : null;
-      return payment.status === 'paid' && paidDate && 
-             paidDate.getMonth() === new Date().getMonth() &&
-             paidDate.getFullYear() === new Date().getFullYear();
-    })
-    .reduce((sum, payment) => sum + payment.amount, 0);
-    
+  // No dashboard-level earnings totals (UX-6): the payments-derived
+  // "Total Earnings"/"This Month" figures competed with the ledger's
+  // "Still owed" — the ledger card above is now the single money number.
   const stats = {
-    totalEarnings: totalEarnings || 0,
-    thisMonth: thisMonth || 0,
     pendingApplications: myApplications.filter(app => app.status === 'pending').length,
     upcomingGigs: upcomingGigs.length,
+    // Counts paid payment records, not gigs — labeled "Paid payments".
     completedGigs: payments.filter(p => p.status === 'paid').length,
     rating: profile?.average_rating || 0
   };
@@ -187,16 +185,31 @@ const WorkerDashboard: React.FC = () => {
         </div>
         {/* UX-4: forwarding setup until the first offer lands */}
         {hasOffers === false && <div className="mb-8"><ForwardingCard /></div>}
-        {/* Quick Stats — neutral cards, colored text labels. */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <Card>
+        {/* Quick Stats — one Ledger-sourced money number (UX-6) plus
+            non-money stats. Neutral cards, colored text labels. */}
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+          <Card
+            className="cursor-pointer hover:border-primary/40 transition-colors"
+            onClick={() => navigate('/ledger')}
+          >
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-blue-500 dark:text-blue-400">Total Earnings</p>
-                  <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">${stats.totalEarnings.toLocaleString()}</p>
+                  <p className="text-sm text-emerald-600 dark:text-emerald-400">Still owed</p>
+                  {ledgerSummary.loading ? (
+                    <div className="h-8 w-28 bg-muted animate-pulse rounded mt-1" />
+                  ) : ledgerSummary.error || outstandingCents == null ? (
+                    <p className="text-2xl font-bold text-foreground">—</p>
+                  ) : (
+                    <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                      {money(outstandingCents / 100)}
+                    </p>
+                  )}
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Across platform + off-platform work — from your ledger
+                  </p>
                 </div>
-                <DollarSign className="h-8 w-8 text-blue-500/60" />
+                <Wallet className="h-8 w-8 text-emerald-600/60 dark:text-emerald-400/60" />
               </div>
             </CardContent>
           </Card>
@@ -205,19 +218,7 @@ const WorkerDashboard: React.FC = () => {
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-emerald-600 dark:text-emerald-400">This Month</p>
-                  <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">${stats.thisMonth.toLocaleString()}</p>
-                </div>
-                <TrendingUp className="h-8 w-8 text-emerald-600/60 dark:text-emerald-400/60" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-violet-600 dark:text-violet-400">Completed</p>
+                  <p className="text-sm text-violet-600 dark:text-violet-400">Paid payments</p>
                   <p className="text-2xl font-bold text-violet-600 dark:text-violet-400">{stats.completedGigs}</p>
                 </div>
                 <Briefcase className="h-8 w-8 text-violet-600/60 dark:text-violet-400/60" />
@@ -493,7 +494,7 @@ const WorkerDashboard: React.FC = () => {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Gigs Completed</span>
+                  <span className="text-sm text-muted-foreground">Paid payments</span>
                   <span className="font-semibold">{stats.completedGigs}</span>
                 </div>
                 <div className="flex items-center justify-between">
