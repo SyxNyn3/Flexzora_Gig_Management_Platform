@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import WorkRecordClock from '@/components/work/WorkRecordClock';
 import ForwardingCard from '@/components/offers/ForwardingCard';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {
@@ -193,37 +194,38 @@ const OffersPage: React.FC = () => {
     .filter((o) => yearFilter === 'all' || String(offerYear(o)) === yearFilter);
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
+    <PageShell>
+      <PageHeader
+        className="mb-6"
+        title={
+          <span className="flex items-center gap-3">
             <Mail className="h-7 w-7" /> Call offers
-          </h1>
-          <p className="text-muted-foreground mt-2">
-            Gig offers from production companies — forward them to your private address and they land here parsed and ready to answer.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {companies.length > 1 && (
-            <Select value={companyFilter} onValueChange={setCompanyFilter}>
-              <SelectTrigger className="w-40"><SelectValue placeholder="All companies" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All companies</SelectItem>
-                {companies.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          )}
-          {years.length > 1 && (
-            <Select value={yearFilter} onValueChange={setYearFilter}>
-              <SelectTrigger className="w-28"><SelectValue placeholder="All years" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All years</SelectItem>
-                {years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
-      </div>
+          </span>
+        }
+        subtitle="Gig offers from production companies — forward them to your private address and they land here parsed and ready to answer."
+        actions={companies.length > 1 || years.length > 1 ? (
+          <>
+            {companies.length > 1 && (
+              <Select value={companyFilter} onValueChange={setCompanyFilter}>
+                <SelectTrigger className="w-40"><SelectValue placeholder="All companies" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All companies</SelectItem>
+                  {companies.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
+            {years.length > 1 && (
+              <Select value={yearFilter} onValueChange={setYearFilter}>
+                <SelectTrigger className="w-28"><SelectValue placeholder="All years" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All years</SelectItem>
+                  {years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
+          </>
+        ) : undefined}
+      />
 
       {/* WR-5: accepted offers become work_records — the self-mode clock
           (in/out/mark-done/confirm-hours) lives here until the Booked
@@ -442,7 +444,7 @@ const OffersPage: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageShell>
   );
 };
 
