@@ -94,6 +94,10 @@ const ForwardingCard: React.FC<{ className?: string }> = ({ className }) => {
             {regenLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Regenerate'}
           </Button>
         </div>
+        <p className="text-xs text-muted-foreground">
+          No setup needed: forward any single gig email to your Flexzora address and it lands
+          on your board — auto-forwarding is just the upgrade that does it for you.
+        </p>
         <div className="flex flex-wrap items-center gap-3">
           <Button asChild size="sm" variant="secondary" className="min-h-[44px] sm:min-h-0">
             <Link to="/offers/setup">Step-by-step setup</Link>

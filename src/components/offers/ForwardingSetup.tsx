@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/lib/supabase';
+import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 
 import {
@@ -373,7 +374,8 @@ const ForwardingSetup: React.FC = () => {
             ))}
           </CardContent>
         </Card>
-        <ResumeLinks onStepsEmail={null} />
+        <ManualForwardNote ingestAddress={ingestAddress} />
+        <ResumeLinks provider={effectiveProvider ?? detected ?? 'other'} />
       </div>
     );
   }
@@ -396,30 +398,38 @@ const ForwardingSetup: React.FC = () => {
             <Button variant="outline" className="min-h-[44px]" onClick={() => navigate('/offers')}>I\'ll do this later</Button>
           </CardContent>
         </Card>
-        <ResumeLinks onStepsEmail={null} />
+        <ResumeLinks provider={effectiveProvider ?? detected ?? 'other'} />
       </div>
     );
   }
 
   // --- Steps ---------------------------------------------------------------
+  // Provider steps plus a final test-gig step (EO-4) — the loop that proves
+  // the pipeline works end to end.
+  const totalSteps = steps.length + 1;
+  const isTestStep = stepIdx >= steps.length;
   const step = steps[Math.min(stepIdx, steps.length - 1)];
-  const isLast = stepIdx >= steps.length - 1;
+  const isLast = stepIdx >= totalSteps - 1;
   const ctx: StepCtx = { ingestAddress, filterMode, setFilterMode };
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 py-8">
       <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span>Step {stepIdx + 1} of {steps.length} · {PROVIDER_LABELS[effectiveProvider]}</span>
+        <span>Step {stepIdx + 1} of {totalSteps} · {PROVIDER_LABELS[effectiveProvider]}</span>
         <button className="text-xs underline underline-offset-2 hover:text-foreground" onClick={() => setAsked(true)}>
           Different inbox?
         </button>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>{step.title}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">{step.body(ctx)}</CardContent>
-      </Card>
+      {isTestStep ? (
+        <TestStep workerId={profile?.id ?? null} />
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>{step.title}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">{step.body(ctx)}</CardContent>
+        </Card>
+      )}
       <div className="flex items-center justify-between gap-3">
         <Button variant="ghost" className="min-h-[44px]" disabled={stepIdx === 0}
           onClick={() => setStepIdx((i) => Math.max(0, i - 1))}>
@@ -441,8 +451,119 @@ const ForwardingSetup: React.FC = () => {
         </div>
       </div>
       <ManualForwardNote ingestAddress={ingestAddress} />
-      <ResumeLinks onStepsEmail={null} provider={effectiveProvider} />
+      <StuckHelp />
+      <ResumeLinks provider={effectiveProvider} />
     </div>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// EO-4 test-gig loop: send yourself a test, watch it land
+// ---------------------------------------------------------------------------
+
+type TestState = 'idle' | 'sending' | 'waiting' | 'received';
+
+const TestStep: React.FC<{ workerId: string | null }> = ({ workerId }) => {
+  const navigate = useNavigate();
+  const [state, setState] = useState<TestState>('idle');
+  const [baseline, setBaseline] = useState<number | null>(null);
+  const [cooldownMsg, setCooldownMsg] = useState<string | null>(null);
+
+  // Poll gig_offers head-count every ~10s while waiting + on window focus.
+  // Same query shape as the checklist — no realtime dependency (spec baseline).
+  useEffect(() => {
+    if (state !== 'waiting' || !workerId) return;
+    let cancelled = false;
+    const check = async () => {
+      const { count } = await supabase
+        .from('gig_offers').select('id', { count: 'exact', head: true })
+        .eq('worker_id', workerId);
+      if (cancelled) return;
+      if ((count ?? 0) > (baseline ?? 0)) setState('received');
+    };
+    const t = setInterval(check, 10_000);
+    window.addEventListener('focus', check);
+    check();
+    return () => { cancelled = true; clearInterval(t); window.removeEventListener('focus', check); };
+  }, [state, workerId, baseline]);
+
+  const sendTest = async () => {
+    if (!workerId) return;
+    setState('sending');
+    setCooldownMsg(null);
+    // Baseline BEFORE sending: any row beyond it is the test landing.
+    const { count } = await supabase
+      .from('gig_offers').select('id', { count: 'exact', head: true })
+      .eq('worker_id', workerId);
+    setBaseline(count ?? 0);
+    const { data, error } = await supabase.functions.invoke('send-setup-test', {
+      body: { kind: 'test_gig' },
+    });
+    if (error || (data as { error?: string })?.error) {
+      const msg = (data as { error?: string })?.error;
+      setCooldownMsg(msg?.includes('slow down') ? 'Sent one recently — try again in a minute.' : 'Could not send the test — try again.');
+      setState('idle');
+      return;
+    }
+    setState('waiting');
+    toast.success('Test sent — watch for it on your board');
+  };
+
+  if (state === 'received') {
+    return (
+      <Card className="border-success/40">
+        <CardHeader className="text-center">
+          <PartyPopper className="mx-auto mb-2 h-10 w-10 text-success" />
+          <CardTitle>You're set — forwarding works</CardTitle>
+          <CardDescription>
+            Your test gig landed on your board (it's labeled as a setup test — you can
+            decline or dismiss it like any offer). Next: teach Flexzora your rules.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <Button onClick={() => navigate('/offers')}>Set your AI rules</Button>
+          <Button variant="outline" onClick={() => navigate('/offers')}>See your board</Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Prove it works</CardTitle>
+        <CardDescription>
+          We'll email a sample gig offer to your inbox. If your forwarding is set, it
+          lands on your board by itself — if not, forward it by hand and it still counts.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {state === 'idle' && (
+          <Button className="min-h-[44px]" onClick={sendTest} disabled={!workerId}>
+            <Mail className="mr-2 h-4 w-4" /> Send me a test gig
+          </Button>
+        )}
+        {state === 'sending' && (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" /> Sending…
+          </p>
+        )}
+        {state === 'waiting' && (
+          <div className="space-y-2">
+            <p className="flex items-center gap-2 text-sm">
+              <Loader2 className="h-4 w-4 animate-spin text-primary" />
+              <span><strong className="text-foreground">Waiting</strong> — test sent to your inbox. If your filter is set, it forwards itself; give it a minute.</span>
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Nothing after 2 minutes? Forward it by hand from your inbox — that proves the
+              pipeline too. Stuck? Check the usual culprits below.
+            </p>
+            <StuckHelp />
+          </div>
+        )}
+        {cooldownMsg && <p className="text-xs text-warning">{cooldownMsg}</p>}
+      </CardContent>
+    </Card>
   );
 };
 
@@ -456,12 +577,54 @@ const ManualForwardNote: React.FC<{ ingestAddress: string | null }> = ({ ingestA
   </p>
 );
 
-/** EO-5 placeholder — wired to the send-setup-test function in EO-4/5. */
-const ResumeLinks: React.FC<{ onStepsEmail: (() => void) | null; provider?: MailProvider }> = () => (
-  <p className="text-xs text-muted-foreground">
-    <Download className="mr-1 inline h-3 w-3" />
-    Steps restart from the beginning if you leave — nothing is saved.
-  </p>
+/** EO-6: "Stuck? The usual culprits" — reachable from every step and
+ *  expanded inline on the test step's Waiting state. Never implies
+ *  Flexzora can see the worker's inbox or provider settings. */
+const StuckHelp: React.FC = () => (
+  <details className="text-xs text-muted-foreground">
+    <summary className="cursor-pointer font-medium text-foreground">Stuck? The usual culprits</summary>
+    <ul className="mt-2 list-disc space-y-1 pl-5">
+      <li><strong>Wrong Google account</strong> — the settings link opens account #1; if gigs arrive in another, switch accounts in Gmail (check the u/0 vs u/1 in the address bar).</li>
+      <li><strong>Confirmation pending</strong> — Flexzora confirms automatically; if Gmail still shows the address pending after a few minutes, re-send the confirmation from Gmail settings (don't delete and re-add first). The confirmation goes to Flexzora, not to you — there's no code to hunt for.</li>
+      <li><strong>Filter not firing</strong> — test with the exact filter string from the step; check "Forward it to" is checked and points at your Flexzora address. Filters don't apply retroactively — forward that one by hand.</li>
+      <li><strong>Forwarding toggled off / admin block</strong> — Workspace or Microsoft 365 admins can disable external forwarding; manual forward still works.</li>
+      <li><strong>Regenerated address?</strong> — if you regenerated your Flexzora address after setup, the old rule points at a dead address — update it to the current one shown in the app.</li>
+      <li><strong>Yahoo free / iCloud app</strong> — Yahoo forwarding needs Mail Plus; iCloud rules need icloud.com in a browser. Manual forward works on both.</li>
+    </ul>
+  </details>
 );
+
+/** EO-5: "Email me these steps" — sends the provider-appropriate step list
+ * to the caller's own confirmed email via send-setup-test. No ingest
+ * address in the mail; it links back here to resume. Steps restart from
+ * the beginning — nothing is saved, and the copy says so.
+ */
+const ResumeLinks: React.FC<{ provider: MailProvider }> = ({ provider }) => {
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const sendSteps = async () => {
+    setSending(true);
+    const { data, error } = await supabase.functions.invoke('send-setup-test', {
+      body: { kind: 'setup_steps', provider },
+    });
+    setSending(false);
+    if (error || (data as { error?: string })?.error) {
+      toast.error('Could not send the steps — try again.');
+      return;
+    }
+    setSent(true);
+    toast.success('Steps emailed to you — they link back here.');
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <button className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-foreground disabled:opacity-50"
+        onClick={sendSteps} disabled={sending || sent}>
+        {sending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />}
+        {sent ? 'Steps sent — check your inbox' : 'Email me these steps'}
+      </button>
+      <span>Steps restart from the beginning if you leave — nothing is saved.</span>
+    </div>
+  );
+};
 
 export default ForwardingSetup;
